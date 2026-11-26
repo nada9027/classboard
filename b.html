@@ -186,9 +186,9 @@ const store = {
 const KEY = 'cb_me_' + CODE;      // 이 보드에서 고른 번호
 const KEY_LAST = 'cb_me_last';     // 이 기기에서 마지막으로 고른 번호 (같은 반의 다른 보드에서도 자동 입장)
 let toastTimer;
-function toast(msg, err=false){
+function toast(msg, err=false, ms=2300){
   const t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', 2300);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', ms);
 }
 function errCode(e){ const m = String(e?.message || ''); const c = m.match(/^([A-Z_]+):/); return c ? c[1] : null; }
 function errMsg(e){ const m = String(e?.message || ''); return /^[A-Z_]+: /.test(m) ? m.slice(m.indexOf(': ') + 2) : '잠깐 문제가 생겼어요. 다시 해 볼까요?'; }
@@ -225,12 +225,19 @@ async function shrinkImage(file){
   return { blob, ext: 'jpg', type: 'image/jpeg' };
 }
 async function uploadImage(file){
-  const img = await shrinkImage(file);
+  let img;
+  try { img = await shrinkImage(file); }
+  catch(e){ throw new Error('READ: ' + (file.type || '알 수 없는 형식') + ' · ' + (e?.message || e)); }
+  if (!img.blob) throw new Error('READ: 사진을 줄이지 못함');
   if (img.blob.size > 5 * 1024 * 1024) throw new Error('BIG: 사진이 너무 커요');
   const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
   const path = `${CODE}/${await sha256hex(S.token)}/${id}.${img.ext}`;
   const { error } = await sb.storage.from('post-images').upload(path, img.blob, { contentType: img.type, upsert: false, cacheControl: '31536000' });
-  if (error) throw error;
+  if (error){
+    // 입장 기록이 끊긴 경우(선생님이 PIN을 바꾼 뒤 등)는 다시 들어오도록 안내
+    if (/row-level security|Unauthorized|403/i.test(error.message || '')) await call('list_posts', { p_token: S.token });
+    throw new Error('UPLOAD: ' + (error.message || error.error || JSON.stringify(error)));
+  }
   return sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;
 }
 // 유튜브 주소 → 영상 번호
@@ -249,6 +256,13 @@ function parseYouTube(url){
   return { yt: id, start };
 }
 function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? parseInt(m[1], 10) : null; }
+
+
+// 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
+const APP_VERSION = '2026-11-26a';
+fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} location.reload(); }
+}).catch(() => {});
 
 // ---------- 시작 ----------
 async function start(){
@@ -341,7 +355,7 @@ function showPicker(){
   stopLive();
   $('#app').innerHTML = `
   <div class="pick-wrap">
-    <div class="pick-title"><div class="bigemoji">🧸</div><h1>${esc(S.board.title)}</h1><p class="muted" style="font-size:19px">나는 몇 번일까? 내 번호를 눌러 줘!</p></div>
+    <div class="pick-title"><div class="bigemoji">🧸</div><h1>${esc(S.board.title)}</h1><p class="muted" style="font-size:19px">나는 몇 번일까? 내 번호를 눌러 줘!</p><button class="soft" data-act="qr" style="margin-top:6px">📱 친구에게 QR 보여 주기</button></div>
     <div class="pick-grid">${S.students.map(s => `
       <button class="stu" data-act="pick" data-id="${s.id}" ${S.saved?.me?.id === s.id ? 'style="outline:3px solid #7C8CFF"' : ''}><span class="ani">${ani(s.number)}</span><span class="num">${s.number}번</span><span class="nm">${esc(s.name)}</span></button>`).join('')}
     </div>
@@ -441,7 +455,7 @@ function render(){
   $('#app').innerHTML = `
     <header class="top">
       <div style="flex:1;min-width:0"><h1>${esc(b.title)}</h1>${b.description ? `<div class="desc">${esc(b.description)}</div>` : ''}</div>
-      <div class="me"><span class="ani">${ani(S.me.number)}</span><span>${S.me.number}번 ${esc(S.me.name)}</span><button data-act="logout">나가기</button></div>
+      <div class="me"><button data-act="qr" aria-label="이 보드 QR 보여 주기">📱 QR</button><span class="ani">${ani(S.me.number)}</span><span>${S.me.number}번 ${esc(S.me.name)}</span><button data-act="logout">나가기</button></div>
     </header>
     ${notice}
     <main class="board" style="background:${esc(b.background || '#FFF9F0')}">${body}</main>
@@ -478,7 +492,8 @@ function postHtml(p, fresh){
 // ---------- 낱말 구름 그리기 (낱말 구름 보드) ----------
 const WC_SRC = 'https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.js';
 const CLOUD_PAL = ['#4F5BD5','#E8590C','#1E9E5A','#C98A00','#9C36B5','#E64980','#1C7ED6','#3A3550','#0C8599','#D9480F'];
-function loadScript(src){ return new Promise((ok, no) => { if (window.WordCloud) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+const _scripts = {};
+function loadScript(src){ return _scripts[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete _scripts[src]; no(); }; document.head.appendChild(s); }); }
 const cloudKey = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
 function cloudList(posts){
   const m = new Map();
@@ -541,6 +556,18 @@ function cloudSheet(){
     sh.querySelector('#wgo').onclick = go;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); go(); } });
   });
+}
+
+// 친구에게 이 보드 QR 보여 주기 (튕긴 친구가 다시 들어올 때)
+async function qrSheet(){
+  const url = new URL('b.html?b=' + encodeURIComponent(CODE), location.href).href;
+  openSheet(`<h3>📱 이 보드 QR</h3><p class="muted" style="margin:0 0 6px">친구 패드 카메라로 찍으면 이 보드로 들어와요</p>
+    <div style="text-align:center"><div id="qrbox" style="display:inline-block;padding:16px;background:#fff;border-radius:20px;border:2px solid var(--line);margin:8px 0"></div></div>
+    <div class="sfoot"><button class="main" data-close>닫기</button></div>`);
+  try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'); } catch(e){ return toast('QR을 그리지 못했어요. 인터넷을 확인해 줘', true); }
+  const box = $('#qrbox'); if (!box) return;
+  const size = Math.min(320, innerWidth - 120);
+  new QRCode(box, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
 }
 
 // 링크가 사진이면 사진으로 보여 주기
@@ -623,7 +650,10 @@ function writeSheet(sectionId, post){
         if (photoFile){
           btn.textContent = '사진 올리는 중… 📷';
           try { img = await uploadImage(photoFile); }
-          catch(err){ console.error(err); toast(errCode(err) === 'BIG' ? '사진이 너무 커요. 다른 사진을 골라 줘' : `사진을 올리지 못했어요. 다시 해 볼까? (${String(err?.message || err).slice(0, 60)})`, true); throw err; }
+          catch(err){ console.error(err); const c = errCode(err), m = String(err?.message || err);
+            toast(c === 'BIG' ? '사진이 너무 커요. 다른 사진을 골라 줘'
+              : c === 'READ' ? `이 사진은 열 수 없는 형식이에요. 다른 사진을 골라 줘 (${m.slice(6, 70)})`
+              : `사진을 올리지 못했어요 · 선생님께 알려 줘: ${m.slice(0, 90)}`, true, 9000); throw err; }
         }
         const args = { p_token: S.token, p_content: txt, p_link_url: lnk || null, p_color: color, p_image_url: img };
         if (post) await call('update_post', { ...args, p_post_id: post.id });
@@ -740,6 +770,7 @@ document.addEventListener('click', e => {
     case 'comments': commentsSheet(id); break;
     case 'yt': { const box = el.closest('.yt'); box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&playsinline=1&rel=0&start=${+box.dataset.start || 0}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="유튜브 영상"></iframe>`; S.watching = true; break; }
     case 'pzoom': zoomPost(id); break;
+    case 'qr': qrSheet(); break;
     case 'wdel': openSheet(`<h3>‘${esc(S.posts.find(x => x.id === id)?.content || '')}’ 낱말을 지울까요?</h3><div class="sfoot"><button class="soft" data-close>아니요</button><button class="main" style="background:var(--danger)" id="dyes">지울래요</button></div>`, sh => {
         sh.querySelector('#dyes').onclick = async () => { try { await call('delete_post', { p_token: S.token, p_post_id: id }); closeSheet(); toast('지웠어요'); ping(); await loadPosts(); render(); } catch(e){} };
       }); break;

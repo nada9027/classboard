@@ -255,6 +255,7 @@ function renderShell(){
       <span class="sp"></span>
       ${!S.canEdit ? '<span class="ro">👀 구경 중</span>' : ''}
       ${S.teacher && others.length ? `<select id="gsel" aria-label="다른 모둠 보기"><option value="">${S.personal ? '다른 학생 보기' : '다른 모둠 보기'}</option>${S.groups.map(g => `<option value="${g.id}" ${g.id === S.group.id ? 'disabled' : ''}>${esc(g.name)}${g.mine ? ' (우리 모둠)' : ''}</option>`).join('')}</select>` : ''}
+      ${S.teacher ? '' : '<button class="soft" data-a="qr" title="친구에게 QR 보여 주기">📱 QR</button>'}
       <button class="soft" data-a="present" title="발표하기">▶ 발표</button>
       ${!S.teacher && !S.personal && S.board.link_status === 'open' ? '<button class="soft" data-a="regroup" title="모둠 다시 고르기">🔁 모둠 바꾸기</button>' : ''}
       ${S.teacher ? '<button class="soft" data-a="back" title="교사 화면">✕</button>' : `<button class="soft" data-a="logout" title="다른 친구가 쓸 때">🚪 나가기</button>`}
@@ -835,6 +836,12 @@ document.addEventListener('click', async e => {
     if (a === 'page-menu') pageMenu();
     if (a === 'layers') layersSheet();
     if (a === 'present') startPresent();
+    if (a === 'qr'){
+      const url = new URL('b.html?b=' + encodeURIComponent(CODE), location.href).href;
+      sheet(`<h3>📱 이 보드 QR</h3><p class="muted">친구 패드 카메라로 찍으면 들어와요. 들어와서 같은 모둠을 고르면 돼요.</p><div style="text-align:center"><div id="qrbox" style="display:inline-block;padding:16px;background:#fff;border-radius:20px;margin:8px 0"></div></div><div class="sfoot"><button class="main" data-close>닫기</button></div>`);
+      await new Promise((ok, no) => { if (window.QRCode) return ok(); const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+      const box = document.getElementById('qrbox'); if (box) new QRCode(box, { text: url, width: Math.min(320, innerWidth - 120), height: Math.min(320, innerWidth - 120), correctLevel: QRCode.CorrectLevel.M });
+    }
     if (a === 'back') location.href = 'teacher.html';
     if (a === 'regroup'){ if (S.channel){ sb.removeChannel(S.channel); S.channel = null; } const d = await call('canvas_board'); S.groups = d.groups; groupPicker('어느 모둠으로 갈까요?', '다른 모둠을 고르면 지금 모둠에서는 빠져요.', true); }
     if (a === 'logout') sheet(`<h3>나갈까요?</h3><p class="muted">다음 친구가 이 패드를 쓸 때 눌러 주세요.</p><div class="sfoot"><button class="soft" data-close>아니요</button><button class="main" id="y">나가기</button></div>`, sh => sh.querySelector('#y').onclick = () => {
@@ -856,6 +863,12 @@ document.addEventListener('click', async e => {
     }
   } catch(err){}
 });
+
+// 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
+const APP_VERSION = '2026-11-26a';
+fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} location.reload(); }
+}).catch(() => {});
 
 start();
 </script>

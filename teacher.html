@@ -381,7 +381,8 @@ function zoomPost(id){
 // ---------- 낱말 구름 그리기 (낱말 구름 보드) ----------
 const WC_SRC = 'https://cdn.jsdelivr.net/npm/wordcloud@1.2.2/src/wordcloud2.js';
 const CLOUD_PAL = ['#4F5BD5','#E8590C','#1E9E5A','#C98A00','#9C36B5','#E64980','#1C7ED6','#3A3550','#0C8599','#D9480F'];
-function loadScript(src){ return new Promise((ok, no) => { if (window.WordCloud) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+const _scripts = {};
+function loadScript(src){ return _scripts[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete _scripts[src]; no(); }; document.head.appendChild(s); }); }
 const cloudKey = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase();
 function cloudList(posts){
   const m = new Map();
@@ -443,6 +444,12 @@ async function shareModal(studentId){
     new QRCode(m.querySelector('#sqr'), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
   });
 }
+
+// 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
+const APP_VERSION = '2026-11-26a';
+fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} location.reload(); }
+}).catch(() => {});
 
 // ---------- 모달 ----------
 function openModal(html, onMount, cls=''){
@@ -778,6 +785,7 @@ function renderStudents(cls){
       <button data-act="pin-make">🔢 PIN 한 번에 만들기</button>
       <button data-act="pin-print">🖨 PIN 카드 인쇄</button>
       <button data-act="share-all">👪 학부모 링크 카드</button>
+      <button data-act="swap-num">🔁 번호 바꾸기</button>
       <button class="main" data-act="add-students">＋ 학생 추가</button></div>
     <div class="muted" style="font-size:13px;margin-bottom:12px">이름을 누르면 그 학생의 모든 작업물을 모아 볼 수 있어요. PIN이 비어 있는 학생은 처음 들어올 때 직접 4자리 비밀번호를 정해요. 잊어버리면 🔄 초기화를 누르세요.</div>
     ${S.students.length ? `<table class="t">
@@ -794,7 +802,11 @@ function renderStudents(cls){
 async function saveStudentField(el){
   const id = el.dataset.stu, k = el.dataset.k;
   let v = el.value.trim();
-  if (k === 'number'){ v = parseInt(v, 10); if (!v) return toast('번호를 숫자로 넣어 주세요', true); }
+  if (k === 'number'){
+    v = parseInt(v, 10); if (!v || v < 1) return toast('번호를 숫자로 넣어 주세요', true);
+    const other = S.students.find(x => x.id !== id && x.number === v);
+    if (other){ el.value = S.students.find(x => x.id === id).number; return toast(`${v}번은 이미 ${other.name} 학생이 쓰고 있어요. 위의 🔁 번호 바꾸기로 서로 바꿔 주세요`, true); }
+  }
   if (k === 'name' && !v) return toast('이름을 비울 수 없어요', true);
   if (k === 'pin'){ if (v && !/^\d{4,6}$/.test(v)) return toast('PIN은 숫자 4~6자리로 넣어 주세요', true); v = v || null; }
   const s = S.students.find(x => x.id === id);
@@ -1457,6 +1469,38 @@ const ACT = {
       m.querySelector('#dopc').onclick = () => { closeModal(); document.body.classList.add('print-pin'); setTimeout(() => { window.print(); document.body.classList.remove('print-pin'); }, 80); };
     });
     toast(missing.length ? `${missing.length}명의 링크를 새로 만들었어요` : '모든 학생의 링크가 이미 있어요');
+  },
+  'swap-num': () => {
+    const list = S.students.slice().sort((a, b) => a.number - b.number);
+    if (list.length < 2) return toast('학생이 두 명 이상 있어야 해요', true);
+    const opts = sel => list.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${s.number}번 ${esc(s.name)}</option>`).join('');
+    openModal(`<h3>🔁 번호 바꾸기</h3>
+      <p class="muted" style="line-height:1.6">두 학생의 번호를 서로 바꿔요. 쓴 글과 PIN은 그대로 따라가요.</p>
+      <form><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><select name="a">${opts(list[0].id)}</select><span style="font-size:22px">⇄</span><select name="b">${opts(list[1].id)}</select></div>
+      <label class="f" style="margin-top:14px">또는 한 학생만 빈 번호로 옮기기</label>
+      <div class="row" style="gap:8px;flex-wrap:nowrap"><select name="c"><option value="">(학생 선택)</option>${opts(null)}</select><input name="n" type="number" min="1" placeholder="새 번호" style="width:110px"></div>
+      <div class="mfoot"><button type="button" onclick="closeModal()">취소</button><button class="main">바꾸기</button></div></form>`, m => {
+      m.querySelector('form').onsubmit = async e => {
+        e.preventDefault(); const f = e.target;
+        try {
+          if (f.c.value){
+            const n = parseInt(f.n.value, 10), s = S.students.find(x => x.id === f.c.value);
+            if (!n || n < 1) return toast('새 번호를 넣어 주세요', true);
+            const other = S.students.find(x => x.number === n && x.id !== s.id);
+            if (other) return toast(`${n}번은 ${other.name} 학생이 쓰고 있어요. 위에서 두 학생을 서로 바꿔 주세요`, true);
+            await q(sb.from('students').update({ number: n }).eq('id', s.id));
+            closeModal(); toast(`${s.name} 학생을 ${n}번으로 옮겼어요`); return refresh();
+          }
+          const A = S.students.find(x => x.id === f.a.value), B = S.students.find(x => x.id === f.b.value);
+          if (A.id === B.id) return toast('서로 다른 두 학생을 골라 주세요', true);
+          const tmp = Math.max(...S.students.map(x => x.number)) + 1000;
+          await q(sb.from('students').update({ number: tmp }).eq('id', A.id));
+          await q(sb.from('students').update({ number: A.number }).eq('id', B.id));
+          await q(sb.from('students').update({ number: B.number }).eq('id', A.id));
+          closeModal(); toast(`${A.name} ↔ ${B.name} 번호를 바꿨어요 (${B.number}번 ⇄ ${A.number}번)`); await refresh();
+        } catch(err){ await refresh(); }
+      };
+    });
   },
   'approve-all': async () => {
     await q(sb.from('posts').update({ status:'approved' }).eq('board_id', S.view.id).eq('status', 'pending'));
