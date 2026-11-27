@@ -212,19 +212,46 @@ async function sha256hex(t){
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
+// ---------- 사진 읽기: 어떤 형식이든 JPEG로 바꿔서 올리기 ----------
+// 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리
+const HEIC_SRC = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete window._libs[src]; no(new Error('변환 도구를 불러오지 못함')); }; document.head.appendChild(s); }); }
+async function _isHeic(file){
+  if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
+  try { const b = new Uint8Array(await file.slice(0, 16).arrayBuffer()); const t = String.fromCharCode(...b.slice(4, 12)); return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t); } catch(e){ return false; }
+}
+function _imgEl(blob){ return new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('사진을 열 수 없음')); im.src = u; }); }
+async function decodeImage(file){
+  const tries = [
+    () => createImageBitmap(file, { imageOrientation: 'from-image' }),
+    () => createImageBitmap(file),
+    () => _imgEl(file),
+    () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
+  ];
+  for (const t of tries){ try { const s = await t(); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
+  if (await _isHeic(file)){
+    await _loadOnce(HEIC_SRC);
+    let out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
+    if (Array.isArray(out)) out = out[0];
+    return _imgEl(out);
+  }
+  throw new Error((file.type || file.name || '알 수 없는 형식') + ' 사진을 열 수 없음');
+}
+async function toJpeg(file, max = 1600, q = 0.84){
+  const src = await decodeImage(file);
+  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
+  const k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(src, 0, 0, c.width, c.height);
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  if (!blob) throw new Error('사진을 줄이지 못함');
+  return { blob, c };
+}
+const looksLikeImage = f => /^image\//.test(f.type) || !f.type || /\.(heic|heif|jpe?g|png|gif|webp|bmp|avif|tiff?|jfif)$/i.test(f.name || '');
 // 패드 사진은 커서 1600px · JPEG로 줄여서 올림 (보통 300KB 안팎)
 async function shrinkImage(file){
   if (file.type === 'image/gif' && file.size < 4e6) return { blob: file, ext: 'gif', type: 'image/gif' };
-  let src;
-  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch(e){
-    src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); });
-  }
-  const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-  const k = Math.min(1, 1600 / Math.max(w, h));
-  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(src, 0, 0, c.width, c.height);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.82));
+  const { blob } = await toJpeg(file, 1600, 0.82);
   return { blob, ext: 'jpg', type: 'image/jpeg' };
 }
 async function uploadImage(file){
@@ -262,7 +289,7 @@ function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? 
 
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-11-26a';
+const APP_VERSION = '2026-11-27a';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} location.reload(); }
 }).catch(() => {});
@@ -618,7 +645,7 @@ function writeSheet(sectionId, post){
     ${isCol && !post && S.sections.length > 1 ? `<div class="lbl">어느 칸에 붙일까?</div><div class="chips">${S.sections.map(s => `<button class="chip ${s.id === sec ? 'on' : ''}" data-sec="${s.id}">${esc(s.title)}</button>`).join('')}</div>` : ''}
     <textarea id="wtxt" maxlength="3000" placeholder="여기에 내 생각을 써 봐요">${esc(post?.content || '')}</textarea>
     <div class="photo-pick">
-      <label class="soft" style="display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:16px;background:#F4EDE2;cursor:pointer">📷 사진 붙이기<input id="wimg" type="file" accept="image/*" hidden></label>
+      <label class="soft" style="display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:16px;background:#F4EDE2;cursor:pointer">📷 사진 붙이기<input id="wimg" type="file" accept="image/*,.heic,.heif" hidden></label>
       <div class="pv" id="wpv" hidden><img id="wpvimg" alt="미리보기"><button type="button" id="wpvx" aria-label="사진 빼기">✕</button></div>
     </div>
     <div class="lbl">카드 색깔</div>
@@ -634,8 +661,8 @@ function writeSheet(sectionId, post){
     sh.querySelector('#wimg').onchange = e => {
       const f = e.target.files[0];
       if (!f) return;
-      if (!/^image\//.test(f.type)) return toast('사진 파일만 붙일 수 있어요', true);
-      photoFile = f; showPv(URL.createObjectURL(f));
+      if (!looksLikeImage(f)) return toast('사진 파일만 붙일 수 있어요', true);
+      photoFile = f; showPv(/hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name) ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="110"><rect width="220" height="110" rx="14" fill="#F4EDE2"/><text x="110" y="62" font-size="18" text-anchor="middle" fill="#5E5873">📷 사진 준비됨</text></svg>') : URL.createObjectURL(f));
     };
     sh.querySelector('#wpvx').onclick = () => { photoFile = null; photoUrl = null; sh.querySelector('#wimg').value = ''; showPv(null); };
     sh.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { sec = b.dataset.sec; sh.querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('on', x === b)); });
@@ -651,7 +678,7 @@ function writeSheet(sectionId, post){
       try {
         let img = photoUrl;
         if (photoFile){
-          btn.textContent = '사진 올리는 중… 📷';
+          btn.textContent = '사진 바꾸고 올리는 중… 📷';
           try { img = await uploadImage(photoFile); }
           catch(err){ console.error(err); const c = errCode(err), m = String(err?.message || err);
             toast(c === 'BIG' ? '사진이 너무 커요. 다른 사진을 골라 줘'
