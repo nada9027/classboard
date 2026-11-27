@@ -215,6 +215,7 @@ async function sha256hex(t){
 // ---------- 사진 읽기: 어떤 형식이든 JPEG로 바꿔서 올리기 ----------
 // 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리
 const HEIC_SRC = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+const HEICTO_SRC = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
 function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete window._libs[src]; no(new Error('변환 도구를 불러오지 못함')); }; document.head.appendChild(s); }); }
 async function _isHeic(file){
   if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
@@ -229,13 +230,15 @@ async function decodeImage(file){
     () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
   ];
   for (const t of tries){ try { const s = await t(); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
-  if (await _isHeic(file)){
-    await _loadOnce(HEIC_SRC);
-    let out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
-    if (Array.isArray(out)) out = out[0];
-    return _imgEl(out);
+  // 패드가 못 여는 형식(HEIC 등): 변환 도구 두 가지를 차례로 시도
+  const heic = await _isHeic(file), why = [];
+  for (const conv of [
+    async () => { await _loadOnce(HEICTO_SRC); return HeicTo({ blob: file, type: 'image/jpeg', quality: 0.9 }); },
+    async () => { await _loadOnce(HEIC_SRC); let o = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }); return Array.isArray(o) ? o[0] : o; },
+  ]){
+    try { const out = await conv(); if (out && out.size) return await _imgEl(out); } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
   }
-  throw new Error((file.type || file.name || '알 수 없는 형식') + ' 사진을 열 수 없음');
+  throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'}`);
 }
 async function toJpeg(file, max = 1600, q = 0.84){
   const src = await decodeImage(file);
@@ -289,9 +292,9 @@ function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? 
 
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-11-27a';
+const APP_VERSION = '2026-11-27b';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} location.reload(); }
+  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
 
 // ---------- 시작 ----------
@@ -646,6 +649,7 @@ function writeSheet(sectionId, post){
     <textarea id="wtxt" maxlength="3000" placeholder="여기에 내 생각을 써 봐요">${esc(post?.content || '')}</textarea>
     <div class="photo-pick">
       <label class="soft" style="display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:16px;background:#F4EDE2;cursor:pointer">📷 사진 붙이기<input id="wimg" type="file" accept="image/*,.heic,.heif" hidden></label>
+      <label class="soft" style="display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:16px;background:#F4EDE2;cursor:pointer">📸 바로 찍기<input id="wcam" type="file" accept="image/*" capture="environment" hidden></label>
       <div class="pv" id="wpv" hidden><img id="wpvimg" alt="미리보기"><button type="button" id="wpvx" aria-label="사진 빼기">✕</button></div>
     </div>
     <div class="lbl">카드 색깔</div>
@@ -658,6 +662,7 @@ function writeSheet(sectionId, post){
     const pv = sh.querySelector('#wpv'), pvimg = sh.querySelector('#wpvimg');
     const showPv = src => { if (src){ pvimg.src = src; pv.hidden = false; } else { pv.hidden = true; pvimg.removeAttribute('src'); } };
     showPv(photoUrl);
+    sh.querySelector('#wcam').onchange = e => { const f = e.target.files[0]; if (!f) return; photoFile = f; showPv(URL.createObjectURL(f)); };
     sh.querySelector('#wimg').onchange = e => {
       const f = e.target.files[0];
       if (!f) return;
@@ -682,7 +687,7 @@ function writeSheet(sectionId, post){
           try { img = await uploadImage(photoFile); }
           catch(err){ console.error(err); const c = errCode(err), m = String(err?.message || err);
             toast(c === 'BIG' ? '사진이 너무 커요. 다른 사진을 골라 줘'
-              : c === 'READ' ? `이 사진은 열 수 없는 형식이에요. 다른 사진을 골라 줘 (${m.slice(6, 70)})`
+              : c === 'READ' ? `이 사진은 패드가 열 수 없는 형식이에요. 📸 바로 찍기로 찍거나 다른 사진을 골라 줘 (${m.slice(6, 90)})`
               : `사진을 올리지 못했어요 · 선생님께 알려 줘: ${m.slice(0, 90)}`, true, 9000); throw err; }
         }
         const args = { p_token: S.token, p_content: txt, p_link_url: lnk || null, p_color: color, p_image_url: img };

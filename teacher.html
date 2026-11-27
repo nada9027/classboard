@@ -335,6 +335,7 @@ function parseYouTube(url){
 // ---------- 사진 읽기: 어떤 형식이든 JPEG로 바꿔서 올리기 ----------
 // 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리
 const HEIC_SRC = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+const HEICTO_SRC = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
 function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete window._libs[src]; no(new Error('변환 도구를 불러오지 못함')); }; document.head.appendChild(s); }); }
 async function _isHeic(file){
   if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
@@ -349,13 +350,15 @@ async function decodeImage(file){
     () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
   ];
   for (const t of tries){ try { const s = await t(); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
-  if (await _isHeic(file)){
-    await _loadOnce(HEIC_SRC);
-    let out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 });
-    if (Array.isArray(out)) out = out[0];
-    return _imgEl(out);
+  // 패드가 못 여는 형식(HEIC 등): 변환 도구 두 가지를 차례로 시도
+  const heic = await _isHeic(file), why = [];
+  for (const conv of [
+    async () => { await _loadOnce(HEICTO_SRC); return HeicTo({ blob: file, type: 'image/jpeg', quality: 0.9 }); },
+    async () => { await _loadOnce(HEIC_SRC); let o = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }); return Array.isArray(o) ? o[0] : o; },
+  ]){
+    try { const out = await conv(); if (out && out.size) return await _imgEl(out); } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
   }
-  throw new Error((file.type || file.name || '알 수 없는 형식') + ' 사진을 열 수 없음');
+  throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'}`);
 }
 async function toJpeg(file, max = 1600, q = 0.84){
   const src = await decodeImage(file);
@@ -479,9 +482,9 @@ async function shareModal(studentId){
 }
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-11-27a';
+const APP_VERSION = '2026-11-27b';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
-  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} location.reload(); }
+  if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
 
 // ---------- 모달 ----------
