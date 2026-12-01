@@ -214,33 +214,46 @@ async function sha256hex(t){
 }
 // ---------- 사진 읽기: 어떤 형식이든 JPEG로 바꿔서 올리기 ----------
 // 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리. 단계마다 시간 제한(멈춤 방지)
-const HEIC_SRC = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-const HEICTO_SRC = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
+const LIB = (p) => new URL('lib/' + p, location.href).href;
+const HEIC_SRC = [LIB('heic2any.min.js'), 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js'];
+const HEICTO_SRC = [LIB('heic-to.js'), 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js'];
 function withTimeout(p, ms, label){ let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(label + ' 시간 초과')), ms); })]).finally(() => clearTimeout(t)); }
 function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= withTimeout(new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('변환 도구를 불러오지 못함')); document.head.appendChild(s); }), 40000, '변환 도구 받기').catch(e => { delete window._libs[src]; throw e; }); }
+async function _loadAny(list){ let last; for (const s of list){ try { return await _loadOnce(s); } catch(e){ last = e; } } throw last; }
+// 변환 도구를 미리 받아 두기 (사진 고르기 전에 한 번만)
+function warmHeic(){ if (window._heicWarm) return; window._heicWarm = 1; setTimeout(() => { fetch(HEICTO_SRC[0]).catch(() => {}); }, 800); }
 async function _isHeic(file){
   if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
   try { const b = new Uint8Array(await file.slice(0, 16).arrayBuffer()); const t = String.fromCharCode(...b.slice(4, 12)); return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t); } catch(e){ return false; }
 }
 function _imgEl(blob){ return new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('사진을 열 수 없음')); im.src = u; }); }
+// HEIC 변환을 화면과 따로(일꾼) 돌림 → 화면이 안 멈추고, 시간이 넘으면 확실히 끊음
+function _heicWorker(file, src, ms){
+  return new Promise((ok, no) => {
+    let w; try { w = new Worker(LIB('heic-worker.js')); } catch(e){ return no(new Error('일꾼 못 만듦')); }
+    const t = setTimeout(() => { w.terminate(); no(new Error('사진 바꾸기 시간 초과')); }, ms);
+    w.onmessage = (e) => { clearTimeout(t); w.terminate(); e.data.err ? no(new Error(e.data.err)) : ok(e.data.bmp); };
+    w.onerror = (e) => { clearTimeout(t); w.terminate(); no(new Error('일꾼 오류 ' + (e.message || ''))); };
+    w.postMessage({ blob: file, src });
+  });
+}
 async function decodeImage(file, stage = () => {}){
   const heic = await _isHeic(file);
-  if (!heic){
-    stage('사진 여는 중');
-    const tries = [
-      () => createImageBitmap(file, { imageOrientation: 'from-image' }),
-      () => _imgEl(file),
-      () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
-    ];
-    for (const t of tries){ try { const s = await withTimeout(t(), 12000, '사진 열기'); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
-  }
-  // 패드가 못 여는 형식(HEIC 등): 변환 도구 두 가지를 차례로 시도
+  stage('사진 여는 중');
+  const tries = heic ? [() => createImageBitmap(file)] : [
+    () => createImageBitmap(file, { imageOrientation: 'from-image' }),
+    () => _imgEl(file),
+    () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
+  ];
+  for (const t of tries){ try { const s = await withTimeout(t(), heic ? 5000 : 12000, '사진 열기'); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
+  // 패드가 못 여는 형식(HEIC 등): 일꾼 변환(우리 사이트 → 예비 주소) → 마지막으로 다른 도구
   const why = [];
   for (const conv of [
-    async () => { stage('사진 바꾸는 중 (처음 한 번은 조금 걸려요)'); await _loadOnce(HEICTO_SRC); stage('사진 바꾸는 중'); return withTimeout(HeicTo({ blob: file, type: 'bitmap' }), 60000, '사진 바꾸기'); },
-    async () => { stage('다른 방법으로 바꾸는 중'); await _loadOnce(HEIC_SRC); let o = await withTimeout(heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }), 60000, '사진 바꾸기'); o = Array.isArray(o) ? o[0] : o; return _imgEl(o); },
+    async () => { stage('사진 바꾸는 중'); return _heicWorker(file, HEICTO_SRC[0], 90000); },
+    async () => { stage('사진 바꾸는 중 (다시 시도)'); return _heicWorker(file, HEICTO_SRC[1], 90000); },
+    async () => { stage('다른 방법으로 바꾸는 중'); await _loadAny(HEIC_SRC); let o = await withTimeout(heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }), 60000, '사진 바꾸기'); o = Array.isArray(o) ? o[0] : o; return _imgEl(o); },
   ]){
-    try { const out = await conv(); if (out && (out.width || out.naturalWidth)) return out; } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
+    try { const out = await conv(); if (out && (out.width || out.naturalWidth)) return out; } catch(e){ why.push(String(e?.message || e).slice(0, 40)); if (/시간 초과/.test(why.at(-1))) break; }
   }
   throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'}`);
 }
@@ -300,7 +313,7 @@ function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? 
 
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-11-27c';
+const APP_VERSION = '2026-12-01a';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -680,6 +693,7 @@ function writeSheet(sectionId, post){
           .catch(err => { if (prepared !== mine) return; tag.textContent = '⚠️ 이 사진은 열 수 없어요. 📸 바로 찍기를 써 봐요'; });
       mine.catch(() => {});
     };
+    warmHeic();
     sh.querySelector('#wcam').onchange = e => { const f = e.target.files[0]; if (f) prep(f); };
     sh.querySelector('#wimg').onchange = e => {
       const f = e.target.files[0];
