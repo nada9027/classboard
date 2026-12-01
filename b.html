@@ -213,59 +213,67 @@ async function sha256hex(t){
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 // ---------- 사진 읽기: 어떤 형식이든 JPEG로 바꿔서 올리기 ----------
-// 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리
+// 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리. 단계마다 시간 제한(멈춤 방지)
 const HEIC_SRC = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
 const HEICTO_SRC = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
-function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete window._libs[src]; no(new Error('변환 도구를 불러오지 못함')); }; document.head.appendChild(s); }); }
+function withTimeout(p, ms, label){ let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(label + ' 시간 초과')), ms); })]).finally(() => clearTimeout(t)); }
+function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= withTimeout(new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('변환 도구를 불러오지 못함')); document.head.appendChild(s); }), 40000, '변환 도구 받기').catch(e => { delete window._libs[src]; throw e; }); }
 async function _isHeic(file){
   if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
   try { const b = new Uint8Array(await file.slice(0, 16).arrayBuffer()); const t = String.fromCharCode(...b.slice(4, 12)); return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t); } catch(e){ return false; }
 }
 function _imgEl(blob){ return new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('사진을 열 수 없음')); im.src = u; }); }
-async function decodeImage(file){
-  const tries = [
-    () => createImageBitmap(file, { imageOrientation: 'from-image' }),
-    () => createImageBitmap(file),
-    () => _imgEl(file),
-    () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
-  ];
-  for (const t of tries){ try { const s = await t(); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
+async function decodeImage(file, stage = () => {}){
+  const heic = await _isHeic(file);
+  if (!heic){
+    stage('사진 여는 중');
+    const tries = [
+      () => createImageBitmap(file, { imageOrientation: 'from-image' }),
+      () => _imgEl(file),
+      () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
+    ];
+    for (const t of tries){ try { const s = await withTimeout(t(), 12000, '사진 열기'); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
+  }
   // 패드가 못 여는 형식(HEIC 등): 변환 도구 두 가지를 차례로 시도
-  const heic = await _isHeic(file), why = [];
+  const why = [];
   for (const conv of [
-    async () => { await _loadOnce(HEICTO_SRC); return HeicTo({ blob: file, type: 'image/jpeg', quality: 0.9 }); },
-    async () => { await _loadOnce(HEIC_SRC); let o = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }); return Array.isArray(o) ? o[0] : o; },
+    async () => { stage('사진 바꾸는 중 (처음 한 번은 조금 걸려요)'); await _loadOnce(HEICTO_SRC); stage('사진 바꾸는 중'); return withTimeout(HeicTo({ blob: file, type: 'bitmap' }), 60000, '사진 바꾸기'); },
+    async () => { stage('다른 방법으로 바꾸는 중'); await _loadOnce(HEIC_SRC); let o = await withTimeout(heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }), 60000, '사진 바꾸기'); o = Array.isArray(o) ? o[0] : o; return _imgEl(o); },
   ]){
-    try { const out = await conv(); if (out && out.size) return await _imgEl(out); } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
+    try { const out = await conv(); if (out && (out.width || out.naturalWidth)) return out; } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
   }
   throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'}`);
 }
-async function toJpeg(file, max = 1600, q = 0.84){
-  const src = await decodeImage(file);
+async function toJpeg(file, max = 1600, q = 0.84, stage){
+  const src = await decodeImage(file, stage);
   const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
   const k = Math.min(1, max / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(src, 0, 0, c.width, c.height);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  try { src.close && src.close(); } catch(e){}
+  const blob = await withTimeout(new Promise(ok => c.toBlob(ok, 'image/jpeg', q)), 15000, '사진 줄이기');
   if (!blob) throw new Error('사진을 줄이지 못함');
   return { blob, c };
 }
 const looksLikeImage = f => /^image\//.test(f.type) || !f.type || /\.(heic|heif|jpe?g|png|gif|webp|bmp|avif|tiff?|jfif)$/i.test(f.name || '');
 // 패드 사진은 커서 1600px · JPEG로 줄여서 올림 (보통 300KB 안팎)
-async function shrinkImage(file){
+async function shrinkImage(file, stage){
   if (file.type === 'image/gif' && file.size < 4e6) return { blob: file, ext: 'gif', type: 'image/gif' };
-  const { blob } = await toJpeg(file, 1600, 0.82);
+  const { blob } = await toJpeg(file, 1600, 0.82, stage);
   return { blob, ext: 'jpg', type: 'image/jpeg' };
 }
-async function uploadImage(file){
+async function uploadImage(file, prepared, stage = () => {}){
   let img;
-  try { img = await shrinkImage(file); }
+  try { img = prepared ? await prepared : await shrinkImage(file, stage); }
   catch(e){ throw new Error('READ: ' + (file.type || '알 수 없는 형식') + ' · ' + (e?.message || e)); }
   if (!img.blob) throw new Error('READ: 사진을 줄이지 못함');
   if (img.blob.size > 5 * 1024 * 1024) throw new Error('BIG: 사진이 너무 커요');
   const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
   const path = `${CODE}/${await sha256hex(S.token)}/${id}.${img.ext}`;
-  const { error } = await sb.storage.from('post-images').upload(path, img.blob, { contentType: img.type, upsert: false, cacheControl: '31536000' });
+  stage('올리는 중');
+  let error;
+  try { ({ error } = await withTimeout(sb.storage.from('post-images').upload(path, img.blob, { contentType: img.type, upsert: false, cacheControl: '31536000' }), 45000, '올리기')); }
+  catch(e){ throw new Error('UPLOAD: 인터넷이 느려서 못 올렸어요 · ' + e.message); }
   if (error){
     // 입장 기록이 끊긴 경우(선생님이 PIN을 바꾼 뒤 등)는 다시 들어오도록 안내
     if (/row-level security|Unauthorized|403/i.test(error.message || '')) await call('list_posts', { p_token: S.token });
@@ -292,7 +300,7 @@ function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? 
 
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-11-27b';
+const APP_VERSION = '2026-11-27c';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -643,6 +651,7 @@ function writeSheet(sectionId, post){
   let sec = post ? post.section_id : (sectionId || S.sections[0]?.id || null);
   let color = post ? post.color : S.lastColor;
   let photoFile = null;                       // 새로 고른 사진
+  let prepared = null;                        // 미리 바꿔 둔 사진 (고르자마자 시작)
   let photoUrl = post?.image_url || null;     // 이미 붙어 있던 사진
   openSheet(`<h3>${post ? '✏️ 내 글 고치기' : '✏️ 생각 붙이기'}</h3>
     ${isCol && !post && S.sections.length > 1 ? `<div class="lbl">어느 칸에 붙일까?</div><div class="chips">${S.sections.map(s => `<button class="chip ${s.id === sec ? 'on' : ''}" data-sec="${s.id}">${esc(s.title)}</button>`).join('')}</div>` : ''}
@@ -650,6 +659,7 @@ function writeSheet(sectionId, post){
     <div class="photo-pick">
       <label class="soft" style="display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:16px;background:#F4EDE2;cursor:pointer">📷 사진 붙이기<input id="wimg" type="file" accept="image/*,.heic,.heif" hidden></label>
       <label class="soft" style="display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:16px;background:#F4EDE2;cursor:pointer">📸 바로 찍기<input id="wcam" type="file" accept="image/*" capture="environment" hidden></label>
+      <span id="wprep" class="muted" style="font-size:15px" hidden></span>
       <div class="pv" id="wpv" hidden><img id="wpvimg" alt="미리보기"><button type="button" id="wpvx" aria-label="사진 빼기">✕</button></div>
     </div>
     <div class="lbl">카드 색깔</div>
@@ -662,14 +672,22 @@ function writeSheet(sectionId, post){
     const pv = sh.querySelector('#wpv'), pvimg = sh.querySelector('#wpvimg');
     const showPv = src => { if (src){ pvimg.src = src; pv.hidden = false; } else { pv.hidden = true; pvimg.removeAttribute('src'); } };
     showPv(photoUrl);
-    sh.querySelector('#wcam').onchange = e => { const f = e.target.files[0]; if (!f) return; photoFile = f; showPv(URL.createObjectURL(f)); };
+    const prep = f => {
+      photoFile = f;
+      const tag = sh.querySelector('#wprep'); tag.hidden = false; tag.textContent = '⏳ 사진 준비 중…';
+      const mine = prepared = shrinkImage(f, t => { if (prepared === mine) tag.textContent = '⏳ ' + t + '…'; });
+      mine.then(img => { if (prepared !== mine) return; tag.textContent = '✅ 사진 준비 완료'; showPv(URL.createObjectURL(img.blob)); })
+          .catch(err => { if (prepared !== mine) return; tag.textContent = '⚠️ 이 사진은 열 수 없어요. 📸 바로 찍기를 써 봐요'; });
+      mine.catch(() => {});
+    };
+    sh.querySelector('#wcam').onchange = e => { const f = e.target.files[0]; if (f) prep(f); };
     sh.querySelector('#wimg').onchange = e => {
       const f = e.target.files[0];
       if (!f) return;
       if (!looksLikeImage(f)) return toast('사진 파일만 붙일 수 있어요', true);
-      photoFile = f; showPv(/hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name) ? 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="220" height="110"><rect width="220" height="110" rx="14" fill="#F4EDE2"/><text x="110" y="62" font-size="18" text-anchor="middle" fill="#5E5873">📷 사진 준비됨</text></svg>') : URL.createObjectURL(f));
+      prep(f);
     };
-    sh.querySelector('#wpvx').onclick = () => { photoFile = null; photoUrl = null; sh.querySelector('#wimg').value = ''; showPv(null); };
+    sh.querySelector('#wpvx').onclick = () => { photoFile = null; prepared = null; photoUrl = null; sh.querySelector('#wimg').value = ''; sh.querySelector('#wprep').hidden = true; showPv(null); };
     sh.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { sec = b.dataset.sec; sh.querySelectorAll('[data-sec]').forEach(x => x.classList.toggle('on', x === b)); });
     sh.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { color = b.dataset.color; sh.querySelectorAll('[data-color]').forEach(x => x.classList.toggle('on', x === b)); });
     sh.querySelector('#wgo').onclick = async e => {
@@ -683,8 +701,8 @@ function writeSheet(sectionId, post){
       try {
         let img = photoUrl;
         if (photoFile){
-          btn.textContent = '사진 바꾸고 올리는 중… 📷';
-          try { img = await uploadImage(photoFile); }
+          btn.textContent = '📷 사진 준비 중…';
+          try { img = await uploadImage(photoFile, prepared, t => { btn.textContent = '📷 ' + t + '…'; }); }
           catch(err){ console.error(err); const c = errCode(err), m = String(err?.message || err);
             toast(c === 'BIG' ? '사진이 너무 커요. 다른 사진을 골라 줘'
               : c === 'READ' ? `이 사진은 패드가 열 수 없는 형식이에요. 📸 바로 찍기로 찍거나 다른 사진을 골라 줘 (${m.slice(6, 90)})`

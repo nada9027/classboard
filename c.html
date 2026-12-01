@@ -556,40 +556,45 @@ function videoSheet(){
 }
 
 // ---------- 사진 읽기: 어떤 형식이든 JPEG로 바꿔서 올리기 ----------
-// 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리
+// 패드 카메라의 HEIC/HEIF, 아주 큰 사진, 형식 정보가 빈 파일도 처리. 단계마다 시간 제한(멈춤 방지)
 const HEIC_SRC = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
 const HEICTO_SRC = 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js';
-function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete window._libs[src]; no(new Error('변환 도구를 불러오지 못함')); }; document.head.appendChild(s); }); }
+function withTimeout(p, ms, label){ let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error(label + ' 시간 초과')), ms); })]).finally(() => clearTimeout(t)); }
+function _loadOnce(src){ window._libs ||= {}; return window._libs[src] ||= withTimeout(new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('변환 도구를 불러오지 못함')); document.head.appendChild(s); }), 40000, '변환 도구 받기').catch(e => { delete window._libs[src]; throw e; }); }
 async function _isHeic(file){
   if (/hei[cf]/i.test(file.type) || /\.(heic|heif)$/i.test(file.name || '')) return true;
   try { const b = new Uint8Array(await file.slice(0, 16).arrayBuffer()); const t = String.fromCharCode(...b.slice(4, 12)); return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(t); } catch(e){ return false; }
 }
 function _imgEl(blob){ return new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('사진을 열 수 없음')); im.src = u; }); }
-async function decodeImage(file){
-  const tries = [
-    () => createImageBitmap(file, { imageOrientation: 'from-image' }),
-    () => createImageBitmap(file),
-    () => _imgEl(file),
-    () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
-  ];
-  for (const t of tries){ try { const s = await t(); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
+async function decodeImage(file, stage = () => {}){
+  const heic = await _isHeic(file);
+  if (!heic){
+    stage('사진 여는 중');
+    const tries = [
+      () => createImageBitmap(file, { imageOrientation: 'from-image' }),
+      () => _imgEl(file),
+      () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
+    ];
+    for (const t of tries){ try { const s = await withTimeout(t(), 12000, '사진 열기'); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
+  }
   // 패드가 못 여는 형식(HEIC 등): 변환 도구 두 가지를 차례로 시도
-  const heic = await _isHeic(file), why = [];
+  const why = [];
   for (const conv of [
-    async () => { await _loadOnce(HEICTO_SRC); return HeicTo({ blob: file, type: 'image/jpeg', quality: 0.9 }); },
-    async () => { await _loadOnce(HEIC_SRC); let o = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }); return Array.isArray(o) ? o[0] : o; },
+    async () => { stage('사진 바꾸는 중 (처음 한 번은 조금 걸려요)'); await _loadOnce(HEICTO_SRC); stage('사진 바꾸는 중'); return withTimeout(HeicTo({ blob: file, type: 'bitmap' }), 60000, '사진 바꾸기'); },
+    async () => { stage('다른 방법으로 바꾸는 중'); await _loadOnce(HEIC_SRC); let o = await withTimeout(heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }), 60000, '사진 바꾸기'); o = Array.isArray(o) ? o[0] : o; return _imgEl(o); },
   ]){
-    try { const out = await conv(); if (out && out.size) return await _imgEl(out); } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
+    try { const out = await conv(); if (out && (out.width || out.naturalWidth)) return out; } catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
   }
   throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'}`);
 }
-async function toJpeg(file, max = 1600, q = 0.84){
-  const src = await decodeImage(file);
+async function toJpeg(file, max = 1600, q = 0.84, stage){
+  const src = await decodeImage(file, stage);
   const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
   const k = Math.min(1, max / Math.max(w, h));
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(src, 0, 0, c.width, c.height);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+  try { src.close && src.close(); } catch(e){}
+  const blob = await withTimeout(new Promise(ok => c.toBlob(ok, 'image/jpeg', q)), 15000, '사진 줄이기');
   if (!blob) throw new Error('사진을 줄이지 못함');
   return { blob, c };
 }
@@ -601,10 +606,11 @@ async function onPickImage(e){
   if (!looksLikeImage(f)) return toast('사진 파일만 넣을 수 있어요', true);
   const busy = document.createElement('div'); busy.className = 'busy'; busy.textContent = '📷 사진 올리는 중…'; document.body.appendChild(busy);
   try {
-    const { blob, c } = await toJpeg(f, 1600, 0.84);
+    const { blob, c } = await toJpeg(f, 1600, 0.84, t => { busy.textContent = '📷 ' + t + '…'; });
+    busy.textContent = '📷 올리는 중…';
     const folder = S.teacher ? 'teacher' : await sha256hex(S.token);
     const path = `${CODE}/${folder}/${uid()}.jpg`;
-    const { error } = await sb.storage.from('post-images').upload(path, blob, { contentType:'image/jpeg', upsert:false, cacheControl:'31536000' });
+    const { error } = await withTimeout(sb.storage.from('post-images').upload(path, blob, { contentType:'image/jpeg', upsert:false, cacheControl:'31536000' }), 45000, '올리기');
     if (error) throw error;
     const url = sb.storage.from('post-images').getPublicUrl(path).data.publicUrl;
     const fitk = Math.min(1, 640 / c.width, 520 / c.height);
@@ -906,7 +912,7 @@ document.addEventListener('click', async e => {
 });
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-11-27b';
+const APP_VERSION = '2026-11-27c';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
