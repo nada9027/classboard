@@ -241,20 +241,41 @@ function _heicWorker(file, srcs, ms){
     w.postMessage({ blob: file, srcs });
   });
 }
-async function decodeImage(file, stage = () => {}){
-  const heic = await _isHeic(file);
+async function decodeImage(file0, stage = () => {}){
+  // 0) 사진을 먼저 패드 메모리로 읽어 둠 (클라우드에만 있는 사진·권한이 끊기는 사진 대비)
+  stage('사진 읽는 중');
+  let buf;
+  try { buf = await withTimeout(file0.arrayBuffer(), 30000, '사진 읽기'); }
+  catch(e){ throw new Error('사진 파일을 읽지 못함(클라우드에만 있는 사진일 수 있어요. 갤러리에서 사진을 한 번 열어 보거나 📸 바로 찍기)'); }
+  if (!buf.byteLength) throw new Error('빈 파일(클라우드에만 있는 사진일 수 있어요)');
+  const file = new Blob([buf], { type: file0.type || '' });
+  const magic = String.fromCharCode(...new Uint8Array(buf.slice(4, 12)));
+  const heic = /hei[cf]/i.test(file0.type) || /\.(heic|heif)$/i.test(file0.name || '') || /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(magic);
+  const big = buf.byteLength > 2.5e6;
   stage('사진 여는 중');
-  const tries = heic ? [() => createImageBitmap(file)] : [
+  const small = () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' });
+  const tries = heic ? [() => createImageBitmap(file), () => _imgEl(file)] : [
+    ...(big ? [small] : []),
     () => createImageBitmap(file, { imageOrientation: 'from-image' }),
     () => _imgEl(file),
-    () => createImageBitmap(file, { imageOrientation: 'from-image', resizeWidth: 1600, resizeQuality: 'high' }),   // 너무 큰 사진
+    ...(big ? [] : [small]),
+    () => createImageBitmap(file),
   ];
   for (const t of tries){ try { const s = await withTimeout(t(), heic ? 5000 : 12000, '사진 열기'); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
-  // 패드가 못 여는 형식(HEIC 등): 일꾼 변환(우리 사이트 → 예비 주소) → 마지막으로 다른 도구
   const why = [];
+  // 1) 일꾼에서 HEIC 변환 (화면 안 멈춤)
   try { stage('사진 바꾸는 중'); const b = await _heicWorker(file, HEICTO_SRC, 90000); if (b && b.width) return b; }
-  catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
-  throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'} · 📸 바로 찍기로 올려 봐요`);
+  catch(e){ why.push('일꾼:' + String(e?.message || e).slice(0, 40)); }
+  // 2) 같은 도구로 JPEG 직접 만들기 (다른 길)
+  if (!/시간 초과/.test(why.join())){
+    try {
+      stage('사진 바꾸는 중 (다시 시도)'); await _loadAny(HEICTO_SRC);
+      const j = await withTimeout(HeicTo({ blob: file, type: 'image/jpeg', quality: 0.82 }), 60000, '사진 바꾸기');
+      const im = await _imgEl(j); if (im.naturalWidth) return im;
+    } catch(e){ why.push('직접:' + String(e?.message || e).slice(0, 40)); }
+  }
+  let head = ''; try { head = [...new Uint8Array(buf.slice(0, 12))].map(x => x.toString(16).padStart(2, '0')).join(''); } catch(e){}
+  throw new Error(`${file0.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round(buf.byteLength / 1024)}KB · ${why.join(' / ') || '열 수 없음'} · ${head.slice(8, 24)} · 📸 바로 찍기로 올려 봐요`);
 }
 async function toJpeg(file, max = 1600, q = 0.84, stage){
   const src = await decodeImage(file, stage);
@@ -312,7 +333,7 @@ function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? 
 
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-01b';
+const APP_VERSION = '2026-12-01c';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -687,7 +708,7 @@ function writeSheet(sectionId, post){
     const prep = f => {
       photoFile = f;
       const tag = sh.querySelector('#wprep'); tag.hidden = false; tag.textContent = '⏳ 사진 준비 중…';
-      const mine = prepared = shrinkImage(f, t => { if (prepared === mine) tag.textContent = '⏳ ' + t + '…'; });
+      let mine = null; mine = prepared = shrinkImage(f, t => { if (!mine || prepared === mine) tag.textContent = '⏳ ' + t + '…'; });
       mine.then(img => { if (prepared !== mine) return; tag.textContent = '✅ 사진 준비 완료'; showPv(URL.createObjectURL(img.blob)); })
           .catch(err => { if (prepared !== mine) return; tag.textContent = '⚠️ 이 사진은 열 수 없어요. 📸 바로 찍기를 써 봐요'; });
       mine.catch(() => {});
