@@ -348,13 +348,17 @@ async function _isHeic(file){
 }
 function _imgEl(blob){ return new Promise((ok, no) => { const u = URL.createObjectURL(blob), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('사진을 열 수 없음')); im.src = u; }); }
 // HEIC 변환을 화면과 따로(일꾼) 돌림 → 화면이 안 멈추고, 시간이 넘으면 확실히 끊음
-function _heicWorker(file, src, ms){
+// 일꾼 코드를 페이지 안에 직접 넣음 (lib/heic-worker.js 파일이 없어도 동작)
+const _WK = `self.onmessage=async e=>{const{blob,srcs}=e.data;let why=[];for(const s of srcs){try{if(!self.HeicTo)importScripts(s);break}catch(x){why.push('받기 실패')}}
+if(!self.HeicTo){self.postMessage({err:'변환 도구를 못 받음'});return}
+try{const b=await self.HeicTo({blob,type:'bitmap'});self.postMessage({bmp:b},[b])}catch(x){self.postMessage({err:String(x&&x.message||x).slice(0,60)})}}`;
+function _heicWorker(file, srcs, ms){
   return new Promise((ok, no) => {
-    let w; try { w = new Worker(LIB('heic-worker.js')); } catch(e){ return no(new Error('일꾼 못 만듦')); }
+    let w; try { w = new Worker(URL.createObjectURL(new Blob([_WK], { type: 'text/javascript' }))); } catch(e){ return no(new Error('일꾼 못 만듦')); }
     const t = setTimeout(() => { w.terminate(); no(new Error('사진 바꾸기 시간 초과')); }, ms);
     w.onmessage = (e) => { clearTimeout(t); w.terminate(); e.data.err ? no(new Error(e.data.err)) : ok(e.data.bmp); };
     w.onerror = (e) => { clearTimeout(t); w.terminate(); no(new Error('일꾼 오류 ' + (e.message || ''))); };
-    w.postMessage({ blob: file, src });
+    w.postMessage({ blob: file, srcs });
   });
 }
 async function decodeImage(file, stage = () => {}){
@@ -368,14 +372,9 @@ async function decodeImage(file, stage = () => {}){
   for (const t of tries){ try { const s = await withTimeout(t(), heic ? 5000 : 12000, '사진 열기'); if ((s.width || s.naturalWidth) > 0) return s; } catch(e){} }
   // 패드가 못 여는 형식(HEIC 등): 일꾼 변환(우리 사이트 → 예비 주소) → 마지막으로 다른 도구
   const why = [];
-  for (const conv of [
-    async () => { stage('사진 바꾸는 중'); return _heicWorker(file, HEICTO_SRC[0], 90000); },
-    async () => { stage('사진 바꾸는 중 (다시 시도)'); return _heicWorker(file, HEICTO_SRC[1], 90000); },
-    async () => { stage('다른 방법으로 바꾸는 중'); await _loadAny(HEIC_SRC); let o = await withTimeout(heic2any({ blob: file, toType: 'image/jpeg', quality: 0.9 }), 60000, '사진 바꾸기'); o = Array.isArray(o) ? o[0] : o; return _imgEl(o); },
-  ]){
-    try { const out = await conv(); if (out && (out.width || out.naturalWidth)) return out; } catch(e){ why.push(String(e?.message || e).slice(0, 40)); if (/시간 초과/.test(why.at(-1))) break; }
-  }
-  throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'}`);
+  try { stage('사진 바꾸는 중'); const b = await _heicWorker(file, HEICTO_SRC, 90000); if (b && b.width) return b; }
+  catch(e){ why.push(String(e?.message || e).slice(0, 40)); }
+  throw new Error(`${file.type || '형식 정보 없음'}${heic ? '(HEIC)' : ''} ${Math.round((file.size || 0) / 1024)}KB · ${why.join(' / ') || '열 수 없음'} · 📸 바로 찍기로 올려 봐요`);
 }
 async function toJpeg(file, max = 1600, q = 0.84, stage){
   const src = await decodeImage(file, stage);
@@ -500,7 +499,7 @@ async function shareModal(studentId){
 }
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-01a';
+const APP_VERSION = '2026-12-01b';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
