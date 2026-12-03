@@ -48,7 +48,11 @@ label.f{display:block;margin:12px 0 6px;color:var(--ink2);font-size:13px}
 .top select{width:auto;min-width:160px}
 
 /* 레이아웃 */
-.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 62px)}
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 62px);transition:grid-template-columns .2s}
+body.side-off .layout{grid-template-columns:1fr}
+body.side-off .side{display:none}
+.sidebtn{font-size:20px;line-height:1;padding:8px 11px;min-width:44px}
+
 .side{background:var(--paper);border-right:1.5px solid var(--line);padding:16px 12px;overflow:auto}
 .content{padding:24px 28px;min-width:0}
 .nav{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;cursor:pointer;user-select:none;border:2px dashed transparent}
@@ -520,7 +524,7 @@ async function shareModal(studentId){
 }
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-01c';
+const APP_VERSION = '2026-12-03a';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -723,6 +727,7 @@ function render(){
   const cls = S.classes.find(c => c.id === S.classId);
   $('#app').innerHTML = `
   <header class="top">
+    <button class="sm ghost sidebtn" data-act="toggle-side" title="왼쪽 메뉴 접기/펴기" aria-label="왼쪽 메뉴 접기/펴기">${document.body.classList.contains('side-off') ? '☰' : '⇤'}</button>
     <div class="logo"><span class="bear">🧸</span>우리반 보드</div>
     <select id="clsSel">${S.classes.map(c => `<option value="${c.id}" ${c.id===S.classId?'selected':''}>${esc(c.school_year)} ${esc(c.name)}${c.archived?' (지난 학급)':''}</option>`).join('')}</select>
     <button class="sm" data-act="class-settings">⚙️ 학급 설정</button>
@@ -1344,6 +1349,7 @@ document.addEventListener('drop', async e => {
 document.addEventListener('dragend', () => { S.dragging = null; document.body.classList.remove('is-dragging'); document.querySelectorAll('.dropping').forEach(x => x.classList.remove('dropping')); });
 
 // ---------- 버튼 동작 ----------
+if (store.get('cb_side') === 'off') document.body.classList.add('side-off');
 const ACT = {
   'auth-mode': id => renderAuth(id),
   logout: async () => { await sb.auth.signOut(); },
@@ -1351,6 +1357,7 @@ const ACT = {
   'change-pw': () => changePassword(),
   go: id => { stopLive(); S.view = { t: id }; render(); },
   'open-folder': id => { stopLive(); S.view = { t:'folder', id }; render(); },
+  'toggle-side': () => { const off = document.body.classList.toggle('side-off'); store.set('cb_side', off ? 'off' : 'on'); render(); },
   'toggle-folder': (id, el, e) => { e.stopPropagation(); S.closedFolders.has(id) ? S.closedFolders.delete(id) : S.closedFolders.add(id); render(); },
   'new-folder': async id => {
     const name = await promptBox(id ? `‘${folderById(id).name}’ 안에 새 폴더` : '새 폴더 이름', '');
