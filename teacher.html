@@ -136,9 +136,48 @@ body.is-dragging .side::before{content:'여기 폴더 위에 놓으세요 👇';
 .infobox{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-size:13px}
 .chip{display:inline-block;background:#F4EDE2;border-radius:999px;padding:2px 9px;margin:2px;font-size:12px}
 .cols{display:flex;gap:16px;overflow-x:auto;padding:16px;border-radius:22px;align-items:flex-start;min-height:300px}
-.col{flex:0 0 270px;background:rgba(255,255,255,.55);border-radius:18px;padding:12px}
-.colh{font-family:'Jua';font-size:18px;margin:2px 4px 10px;display:flex;justify-content:space-between}
-.post{background:#fff;border-radius:14px;padding:12px;margin-bottom:10px;box-shadow:0 2px 6px rgba(80,60,40,.07)}
+.col{flex:0 0 300px;background:rgba(255,255,255,.55);border-radius:24px;padding:14px}
+.colh{font-family:'Jua';font-size:21px;margin:2px 4px 12px;display:flex;justify-content:space-between;align-items:center}
+.post{background:#fff;border-radius:20px;padding:14px 14px 10px;margin-bottom:14px;box-shadow:0 4px 0 rgba(120,100,80,.08),0 2px 10px rgba(120,100,80,.06)}
+.post .txt{white-space:pre-wrap;word-break:break-word;line-height:1.6;font-size:17px}
+.post .who .ani{font-size:24px}
+.post .pf .sm{padding:4px 8px;font-size:12px}
+.addhere{width:100%;margin-bottom:12px;background:rgba(255,255,255,.75);border:2px dashed rgba(124,140,255,.45);color:#5462D8;font-family:'Jua';font-size:17px;border-radius:14px;padding:10px;cursor:pointer}
+.tfab{position:fixed;right:26px;bottom:26px;z-index:20;background:var(--main);color:#fff;font-family:'Jua';font-size:21px;padding:14px 24px;border-radius:999px;box-shadow:0 8px 20px rgba(124,140,255,.45);border:0;cursor:pointer}
+.tonly{background:#FFE6E6;color:#B23B3B}
+/* 학생 쓰기 창과 같은 모양 */
+.wchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.wchips button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer}
+.wchips button.on{border-color:var(--main);background:#E8EBFF;color:#4B57C8}
+#wtxt{width:100%;min-height:130px;font-size:18px;line-height:1.6;border:2px solid var(--line);border-radius:16px;padding:12px}
+.wpick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.wpick label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:14px;background:#F4EDE2;cursor:pointer}
+.wpv{position:relative;width:100%}.wpv img{max-width:100%;max-height:240px;border-radius:14px;display:block}
+.wpv button{position:absolute;right:6px;top:6px;border-radius:50%;width:34px;height:34px;padding:0}
+.wdots{display:flex;gap:8px;margin:6px 0}
+.wdots button{width:38px;height:38px;border-radius:50%;border:3px solid #eee;padding:0;cursor:pointer}
+.wdots button.on{border-color:var(--ink)}
+/* 캔버스 모아 보기 */
+.cvbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.cvgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cvw,300px),1fr));gap:16px}
+.cvcard{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;overflow:hidden}
+.cvcard.off{opacity:.55}
+.cvcard.lk{border-color:#F3B4B4}
+.cvhd{display:flex;align-items:center;gap:6px;padding:8px 12px;font-family:'Jua';font-size:17px}
+.cvth{position:relative;aspect-ratio:16/9;overflow:hidden;background:#fff;cursor:zoom-in;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.cvth .pg0{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.cvth .it{position:absolute;overflow:hidden}
+.cvth .note{border-radius:6px;box-shadow:0 6px 14px rgba(80,60,40,.18);padding:18px}
+.cvth .tx{width:100%;height:100%;white-space:pre-wrap;word-break:break-word;line-height:1.4;overflow:hidden}
+.cvth .textb .tx{font-family:'Jua'}
+.cvth img{width:100%;height:100%;object-fit:contain;display:block}
+.cvth .vid img{object-fit:cover}
+.cvth svg{width:100%;height:100%;overflow:visible;display:block}
+.cvth .stroke{overflow:visible}
+.cvth .empty0{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#b8ad9c;font-size:14px}
+.cvft{display:flex;gap:4px;padding:8px 8px;align-items:center}
+.cvft .sm{padding:5px 7px;font-size:12px;white-space:nowrap}
+
 .post.hidden{opacity:.5}
 .post.pinned{outline:3px solid #FFC94D;outline-offset:-1px}
 .badge.pin{background:#FFF0B8;color:#8A6A00}
@@ -413,13 +452,15 @@ async function toJpeg(file, max = 1600, q = 0.84, stage){
   return { blob, c };
 }
 const looksLikeImage = f => /^image\//.test(f.type) || !f.type || /\.(heic|heif|jpe?g|png|gif|webp|bmp|avif|tiff?|jfif)$/i.test(f.name || '');
-async function shrinkImage(file){
+async function shrinkImage(file, stage){
   if (file.type === 'image/gif' && file.size < 4e6) return { blob: file, ext: 'gif', type: 'image/gif' };
-  const { blob } = await toJpeg(file, 1600, 0.85);
+  const { blob } = await toJpeg(file, 1600, 0.85, stage);
   return { blob, ext: 'jpg', type: 'image/jpeg' };
 }
-async function uploadTeacherImage(file, code){
-  const img = await shrinkImage(file);
+async function uploadTeacherImage(file, code, prepared){
+  let img;
+  try { img = prepared ? await prepared : await shrinkImage(file); }
+  catch(e){ toast('이 사진은 열 수 없어요: ' + String(e?.message || e).slice(0, 80), true); throw e; }
   const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).replace(/[^A-Za-z0-9-]/g, '');
   const path = `${code}/teacher/${id}.${img.ext}`;
   const { error } = await sb.storage.from('post-images').upload(path, img.blob, { contentType: img.type, upsert: false, cacheControl: '31536000' });
@@ -524,7 +565,7 @@ async function shareModal(studentId){
 }
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-03a';
+const APP_VERSION = '2026-12-10a';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -686,6 +727,9 @@ function flatFolders(pid=null, depth=0, out=[]){
   return out;
 }
 const liveBoards = () => S.boards.filter(b => !b.deleted_at && !b.archived_at);
+// 교사용 폴더(또는 그 하위 폴더)에 있으면 학생은 못 들어옴
+function tOnlyFolder(fid){ let f = folderById(fid), n = 0; while (f && n++ < 50){ if (f.teacher_only) return true; f = folderById(f.parent_id); } return false; }
+const tOnlyBoard = b => !!(b && b.folder_id && tOnlyFolder(b.folder_id));
 
 // ---------- 처음 설정 ----------
 function classFormHtml(){
@@ -747,6 +791,7 @@ function render(){
   };
   if (S.view.t === 'board') startLive();
   if (S.view.t === 'board' && boardById(S.view.id)?.layout === 'cloud' && S.detail?.posts) placeCloud();
+  fitThumbs();
 }
 // 낱말 구름 캔버스는 다시 그려도 같은 것을 재사용 (낱말이 그대로면 모양도 그대로)
 let CLOUD_CV = null;
@@ -771,7 +816,7 @@ function renderTree(pid=null, depth=0){
     const cnt = liveBoards().filter(b => b.folder_id === f.id).length;
     const on = S.view.t === 'folder' && S.view.id === f.id;
     return `<div class="nav ${on?'on':''}" style="padding-left:${12 + depth*16}px" data-act="open-folder" data-id="${f.id}" draggable="true" data-drag="folder:${f.id}" data-drop="folder:${f.id}">
-        <span class="caret" data-act="toggle-folder" data-id="${f.id}">${kids ? (closed ? '▶' : '▼') : ''}</span>📁 ${esc(f.name)}<span class="cnt">${cnt || ''}</span></div>
+        <span class="caret" data-act="toggle-folder" data-id="${f.id}">${kids ? (closed ? '▶' : '▼') : ''}</span>${f.teacher_only ? '🔒' : '📁'} ${esc(f.name)}<span class="cnt">${cnt || ''}</span></div>
       ${kids && !closed ? renderTree(f.id, depth+1) : ''}`;
   }).join('');
 }
@@ -796,10 +841,11 @@ function boardCard(b){
   let actions;
   if (b.deleted_at) actions = `<button class="sm" data-act="restore" data-id="${b.id}">되돌리기</button><button class="sm danger" data-act="destroy" data-id="${b.id}">완전히 삭제</button>`;
   else if (b.archived_at) actions = `<button class="sm" data-act="unarchive" data-id="${b.id}">보관 해제</button><button class="sm" data-act="board-menu" data-id="${b.id}">⋯</button>`;
+  else if (tOnlyBoard(b)) actions = `<span class="badge tonly">🔒 교사용</span><button class="sm" data-act="move-board" data-id="${b.id}" title="다른 폴더로 옮기기">📁 옮기기</button><span class="sp"></span><button class="sm" data-act="board-menu" data-id="${b.id}" title="더 보기">⋯</button>`;
   else actions = `<button class="sm" data-act="copy-link" data-id="${b.id}" title="학생 링크 복사">🔗 링크</button><button class="sm" data-act="qr" data-id="${b.id}">📱 QR</button><button class="sm" data-act="move-board" data-id="${b.id}" title="다른 폴더로 옮기기">📁 옮기기</button><span class="sp"></span><button class="sm" data-act="board-menu" data-id="${b.id}" title="더 보기">⋯</button>`;
   return `<div class="bcard" data-act="open-board" data-id="${b.id}" ${b.deleted_at ? '' : `draggable="true" data-drag="board:${b.id}"`}>
     <div class="bthumb" style="background:${esc(b.background || BGS[0])}">
-      <span class="badge ${b.link_status}">${LINK_LABEL[b.link_status]}</span>
+      ${tOnlyBoard(b) ? '<span class="badge tonly">🔒 교사용</span>' : `<span class="badge ${b.link_status}">${LINK_LABEL[b.link_status]}</span>`}
       <span class="badge" style="position:absolute;left:10px;top:10px">${LAYOUTS[b.layout]?.icon || ""} ${LAYOUTS[b.layout]?.name || ""}${b.layout === 'canvas' ? (b.canvas_mode === 'individual' ? ' · 개인' : ' · 모둠') : ''}</span><div class="mini"><i></i><i></i><i></i></div>
     </div>
     <div class="bbody">
@@ -810,7 +856,7 @@ function boardCard(b){
 }
 function folderCards(list){
   const lb = liveBoards();
-  return `<div class="grid" style="margin-bottom:8px">${list.map(s => `<div class="fcard" data-act="open-folder" data-id="${s.id}" draggable="true" data-drag="folder:${s.id}" data-drop="folder:${s.id}"><span class="ico">📁</span><div><div class="jua" style="font-size:17px">${esc(s.name)}</div><div class="muted" style="font-size:12px">보드 ${lb.filter(b => b.folder_id === s.id).length}개${childFolders(s.id).length ? ` · 폴더 ${childFolders(s.id).length}개` : ''}</div></div></div>`).join('')}</div>`;
+  return `<div class="grid" style="margin-bottom:8px">${list.map(s => `<div class="fcard" data-act="open-folder" data-id="${s.id}" draggable="true" data-drag="folder:${s.id}" data-drop="folder:${s.id}"><span class="ico">${s.teacher_only ? '🔒' : '📁'}</span><div><div class="jua" style="font-size:17px">${esc(s.name)}${s.teacher_only ? ' <span class="badge tonly">교사용</span>' : ''}</div><div class="muted" style="font-size:12px">보드 ${lb.filter(b => b.folder_id === s.id).length}개${childFolders(s.id).length ? ` · 폴더 ${childFolders(s.id).length}개` : ''}</div></div></div>`).join('')}</div>`;
 }
 function boardGrid(list, emptyMsg){
   if (!list.length) return `<div class="empty"><div class="big">🧺</div>${emptyMsg}</div>`;
@@ -831,13 +877,15 @@ function renderMain(cls){
     const subs = childFolders(f.id);
     return `
       <div class="crumb"><span data-act="go" data-id="all">모든 보드</span>${path.slice(0,-1).map(p => ` › <span data-act="open-folder" data-id="${p.id}">${esc(p.name)}</span>`).join('')}</div>
-      <div class="mh"><h2>📁 ${esc(f.name)}</h2>
+      <div class="mh"><h2>${f.teacher_only ? '🔒' : '📁'} ${esc(f.name)}</h2>
+        <button class="sm ${f.teacher_only ? 'tonly' : 'ghost'}" data-act="folder-teacher" data-id="${f.id}" title="교사용 폴더: 학생 링크·QR로 들어올 수 없어요">${f.teacher_only ? '🔒 교사용 폴더 (풀기)' : '🔒 교사용으로 바꾸기'}</button>
         <button class="sm ghost" data-act="rename-folder" data-id="${f.id}">✏️ 이름</button>
         <button class="sm ghost" data-act="move-folder" data-id="${f.id}">↪ 옮기기</button>
         <button class="sm ghost danger" data-act="delete-folder" data-id="${f.id}">삭제</button>
         <span class="sp"></span>
         <button data-act="new-folder" data-id="${f.id}">📁 ＋ 하위 폴더</button>
         <button class="main" data-act="new-board" data-id="${f.id}">＋ 새 보드</button></div>
+      ${tOnlyFolder(f.id) ? `<div class="infobox" style="margin-bottom:14px;background:#FFF5F5;border-color:#F3C9C9">🔒 <b>교사용 폴더</b>예요. 이 안의 보드는 학생이 링크·QR로 들어올 수 없고, ‘안 쓴 학생’도 세지 않아요.${f.teacher_only ? '' : ' (위 폴더가 교사용이라 함께 막혀 있어요)'}</div>` : ''}
       ${subs.length ? `<div class="secttl">하위 폴더</div>${folderCards(subs)}<div class="secttl">보드</div>` : ''}
       ${boardGrid(lb.filter(b => b.folder_id === f.id), '이 폴더는 비어 있어요.<br>새 보드를 만들거나 다른 보드를 끌어다 놓아 보세요.')}`;
   }
@@ -940,13 +988,15 @@ async function loadDetail(){
   const id = S.view.id;
   if (boardById(id)?.layout === 'canvas'){
     const { data, error } = await sb.from('canvas_groups').select('*').eq('board_id', id).order('sort_order').order('created_at');
-    if (S.view.t === 'board' && S.view.id === id) S.detail = { canvas: true, groups: data || [], err: error ? error.message : null };
+    let th = { sel: {}, maxPages: 1 };
+    if (!error && data?.length && CV.view === 'gallery'){ try { th = await loadCanvasThumbs(data); } catch(e){ console.warn(e); } }
+    if (S.view.t === 'board' && S.view.id === id) S.detail = { canvas: true, groups: data || [], err: error ? error.message : null, ...th };
     return;
   }
   const [sections, posts, missing] = await Promise.all([
     q(sb.from('sections').select('*').eq('board_id', id).order('sort_order')),
     q(sb.from('posts').select('*, students!posts_student_id_fkey(number,name), comments(id,content,created_at,student_id,students(number,name)), likes(count)').eq('board_id', id).order('sort_order').order('created_at')),
-    q(sb.rpc('missing_students', { p_board_id: id }))
+    tOnlyBoard(boardById(id)) ? [] : q(sb.rpc('missing_students', { p_board_id: id }))
   ]);
   if (S.view.t === 'board' && S.view.id === id) S.detail = { sections, posts, missing };
 }
@@ -958,12 +1008,13 @@ function renderDetail(){
   const head = `
     <div class="crumb"><span data-act="go" data-id="all">모든 보드</span>${path.map(p => ` › <span data-act="open-folder" data-id="${p.id}">${esc(p.name)}</span>`).join('')}</div>
     <div class="mh"><h2>${esc(b.title)}</h2>
+      ${tOnlyBoard(b) ? '<span class="badge tonly" style="font-size:13px;padding:6px 12px">🔒 교사용 폴더 보드 · 학생은 들어올 수 없어요</span><span class="sp"></span>' : `
       <div class="seg">${['open','readonly','closed'].map(s => `<button class="${b.link_status===s?'on':''}" data-act="link-status" data-id="${s}">${{open:'✏️ 쓰기 가능', readonly:'👀 보기만', closed:'🔒 닫기'}[s]}</button>`).join('')}</div>
       <span class="sp"></span>
       <a href="${esc(studentUrl(b.share_code))}" target="_blank" rel="noopener"><button class="sm">↗ 학생 화면</button></a>
       <button class="sm" data-act="copy-link" data-id="${b.id}">🔗 링크</button>
-      <button class="sm" data-act="qr" data-id="${b.id}">📱 QR</button>
-      ${b.layout === 'canvas' ? '' : (b.layout === 'cloud' ? '<button class="sm" data-act="cloud-fs">⛶ 크게 띄우기</button>' : '') + '<button class="sm" data-act="teacher-post">✏️ 선생님 글</button>'}
+      <button class="sm" data-act="qr" data-id="${b.id}">📱 QR</button>`}
+      ${b.layout === 'cloud' ? '<button class="sm" data-act="cloud-fs">⛶ 크게 띄우기</button>' : ''}
       <button class="sm" data-act="board-settings" data-id="${b.id}">⚙️ 설정</button>
     </div>`;
   if (!d) return head + '<div class="loading">불러오는 중…</div>';
@@ -974,14 +1025,14 @@ function renderDetail(){
   const info = `
     <div class="info">
       <div class="infobox">📝 글 <b>${d.posts.length}</b>개${pending.length ? ` · <span class="badge pending">승인 대기 ${pending.length}</span> <button class="sm" data-act="approve-all">모두 승인</button>` : ''}</div>
-      <div class="infobox">🙋 아직 안 쓴 학생 ${d.missing.length ? d.missing.map(m => `<span class="chip">${m.number} ${esc(m.name)}</span>`).join('') : '<b>없음 🎉</b>'}</div>
+      ${tOnlyBoard(b) ? '' : `<div class="infobox">🙋 아직 안 쓴 학생 ${d.missing.length ? d.missing.map(m => `<span class="chip">${m.number} ${esc(m.name)}</span>`).join('') : '<b>없음 🎉</b>'}</div>`}
       <div class="infobox muted">${LAYOUT_LABEL[b.layout]} · ${b.require_approval ? '승인 후 공개' : '바로 공개'} · 이름 ${b.show_names ? '보임' : '숨김'} ${b.layout === 'columns' ? ` · 학생 이동 ${b.allow_student_move ? '가능' : '불가'}` : ''}</div>
     </div>`;
   const cols = [...d.sections];
   if (d.posts.some(p => !p.section_id || !cols.some(c => c.id === p.section_id))) cols.push({ id:null, title:'칼럼 없음' });
   const secOpts = sel => d.sections.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${esc(s.title)}</option>`).join('');
   const postHtml = p => {
-    const who = `<span class="nm">${p.student_id ? (p.students ? `${p.students.number}번 ${esc(p.students.name)}` : '알 수 없음') : '👩‍🏫 선생님'}</span>`;
+    const who = p.student_id ? `${p.students ? `<span class="ani">${ANI[(p.students.number - 1) % ANI.length]}</span>` : ''}<span class="nm">${p.students ? `${p.students.number}번 ${esc(p.students.name)}` : '알 수 없음'}</span>` : '<span class="ani">👩‍🏫</span><span class="nm">선생님</span>';
     return `<div class="post ${p.status === 'hidden' ? 'hidden' : ''} ${p.pinned ? 'pinned' : ''}" style="background:${COLORS[p.color] || '#fff'}">
       <div class="who">${p.pinned ? '<span class="badge pin">📌 고정</span>' : ''}${who}${p.status === 'pending' ? '<span class="badge pending">승인 대기</span>' : ''}${p.status === 'hidden' ? '<span class="badge closed">숨김</span>' : ''}</div>
       ${p.image_url ? `<img class="pimg zm" src="${esc(p.image_url)}" loading="lazy" alt="첨부 사진" data-act="zoom-post" data-id="${p.id}">` : ''}
@@ -992,6 +1043,7 @@ function renderDetail(){
       <div class="pf">❤️ ${p.likes?.[0]?.count || 0} 💬 ${p.comments?.length || 0}<button class="sm ghost" data-act="cm-add" data-id="${p.id}" title="선생님 댓글">＋ 댓글</button><button class="sm ghost" data-act="zoom-post" data-id="${p.id}" title="크게 보기">🔍</button><span class="sp"></span>
         ${p.status === 'pending' ? `<button class="sm main" data-act="post-status" data-id="${p.id}" data-s="approved">승인</button>` : ''}
         ${p.status === 'hidden' ? `<button class="sm" data-act="post-status" data-id="${p.id}" data-s="approved">보이기</button>` : `<button class="sm ghost" data-act="post-status" data-id="${p.id}" data-s="hidden">숨기기</button>`}
+        ${p.student_id ? '' : `<button class="sm ghost" data-act="t-edit" data-id="${p.id}" title="선생님 글 고치기">✏️ 고치기</button>`}
         <button class="sm ghost" data-act="post-pin" data-id="${p.id}" title="${p.pinned ? '고정 풀기' : '맨 위에 고정'}">${p.pinned ? '📌 풀기' : '📌 고정'}</button>
         <button class="sm ghost danger" data-act="post-delete" data-id="${p.id}">삭제</button>
       </div>
@@ -1006,7 +1058,8 @@ function renderDetail(){
         <div class="muted" style="font-size:13px;margin:10px 4px 0">낱말 <b>${shown.length}</b>개 · 서로 다른 낱말 <b>${words.length}</b>개 · 숨기거나 지운 낱말은 구름에서 빠져요</div>
       </div>
       <h3 style="margin:20px 0 10px;font-size:18px">📝 학생이 쓴 낱말</h3>
-      <div class="freeboard grid cloudlist">${d.posts.map(postHtml).join('') || '<div class="muted" style="padding:10px">아직 낱말이 없어요</div>'}</div>`;
+      <div class="freeboard grid cloudlist">${d.posts.map(postHtml).join('') || '<div class="muted" style="padding:10px">아직 낱말이 없어요</div>'}</div>
+      <button class="tfab" data-act="t-write">☁️ 낱말 넣기</button>`;
   }
   const free = b.layout !== 'columns';
   const board = free
@@ -1014,29 +1067,180 @@ function renderDetail(){
     : `<div class="cols" style="background:${esc(b.background || BGS[0])}">
     ${cols.map(c => {
       const list = d.posts.filter(p => c.id ? p.section_id === c.id : (!p.section_id || !d.sections.some(s => s.id === p.section_id)));
-      return `<div class="col"><div class="colh"><span>${esc(c.title)}</span><span class="muted" style="font-family:'Noto Sans KR';font-size:13px">${list.length}</span></div>${list.map(postHtml).join('') || '<div class="muted" style="font-size:13px;padding:6px">아직 글이 없어요</div>'}</div>`;
+      return `<div class="col"><div class="colh"><span>${esc(c.title)}</span><span class="muted" style="font-family:'Noto Sans KR';font-size:13px">${list.length}</span></div>${c.id ? `<button class="addhere" data-act="t-write" data-id="${c.id}">＋ 여기에 쓰기</button>` : ''}${list.map(postHtml).join('') || '<div class="muted" style="font-size:13px;padding:6px">아직 글이 없어요</div>'}</div>`;
     }).join('') || '<div class="muted">칼럼이 없어요. ⚙️ 설정에서 칼럼을 추가하세요.</div>'}
   </div>`;
-  return head + info + board;
+  return head + info + board + '<button class="tfab" data-act="t-write">✏️ 쓰기</button>';
 }
 
 
+// ---------- 선생님 글쓰기 (학생 쓰기 창과 같은 모양) ----------
+function teacherWrite(sectionId, post){
+  const b = boardById(S.view.id), d = S.detail;
+  if (!b || !d || d.canvas) return;
+  const isCol = b.layout === 'columns', isCloud = b.layout === 'cloud';
+  if (isCol && !d.sections.length) return toast('먼저 ⚙️ 설정에서 칼럼을 만들어 주세요', true);
+  let sec = post ? post.section_id : (isCol ? (sectionId || d.sections[0]?.id) : null);
+  let color = post ? post.color : (S.tColor || 'lemon');
+  let photoFile = null, prepared = null, photoUrl = post?.image_url || null;
+  openModal(`<h3>${post ? '✏️ 선생님 글 고치기' : isCloud ? '☁️ 낱말 넣기' : '✏️ 선생님 글 쓰기'}</h3>
+    ${isCol && !post && d.sections.length > 1 ? `<div class="muted" style="font-size:14px">어느 칸에 붙일까요?</div><div class="wchips">${d.sections.map(x => `<button type="button" class="${x.id === sec ? 'on' : ''}" data-sec="${x.id}">${esc(x.title)}</button>`).join('')}</div>` : ''}
+    ${isCloud ? `<input id="wtxt" maxlength="20" placeholder="낱말 하나 (예: 우정)" value="${esc(post?.content || '')}" style="min-height:0">`
+      : `<textarea id="wtxt" maxlength="3000" placeholder="안내, 예시 글, 질문 등을 써 주세요">${esc(post?.content || '')}</textarea>
+    <div class="wpick">
+      <label>📷 사진 붙이기<input id="wimg" type="file" accept="image/*,.heic,.heif" hidden></label>
+      <span id="wprep" class="muted" style="font-size:14px" hidden></span>
+      <div class="wpv" id="wpv" hidden><img id="wpvimg" alt="미리보기"><button type="button" id="wpvx" aria-label="사진 빼기">✕</button></div>
+    </div>
+    <div class="muted" style="font-size:14px">카드 색깔</div>
+    <div class="wdots">${Object.entries(COLORS).map(([k, v]) => `<button type="button" class="${k === color ? 'on' : ''}" style="background:${v}" data-color="${k}" aria-label="${k}"></button>`).join('')}</div>
+    <details ${post?.link_url ? 'open' : ''} style="margin-top:10px"><summary class="muted" style="cursor:pointer;padding:6px 0">🔗 링크·유튜브 붙이기 (선택)</summary>
+      <input id="wlnk" type="url" placeholder="https://" value="${esc(post?.link_url || '')}"></details>`}
+    <div class="mfoot"><button type="button" data-x>취소</button><button class="main" id="wgo">${post ? '고치기' : '붙이기!'}</button></div>`, m => {
+    const ta = m.querySelector('#wtxt'); setTimeout(() => ta.focus(), 60);
+    m.querySelector('[data-x]').onclick = closeModal;
+    m.querySelectorAll('[data-sec]').forEach(x => x.onclick = () => { sec = x.dataset.sec; m.querySelectorAll('[data-sec]').forEach(y => y.classList.toggle('on', y === x)); });
+    m.querySelectorAll('[data-color]').forEach(x => x.onclick = () => { color = x.dataset.color; m.querySelectorAll('[data-color]').forEach(y => y.classList.toggle('on', y === x)); });
+    const pv = m.querySelector('#wpv'), pvimg = m.querySelector('#wpvimg'), tag = m.querySelector('#wprep');
+    const showPv = src => { if (!pv) return; if (src){ pvimg.src = src; pv.hidden = false; } else { pv.hidden = true; pvimg.removeAttribute('src'); } };
+    showPv(photoUrl);
+    const wimg = m.querySelector('#wimg');
+    if (wimg) wimg.onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      if (!looksLikeImage(f)) return toast('사진 파일만 붙일 수 있어요', true);
+      photoFile = f; tag.hidden = false; tag.textContent = '⏳ 사진 준비 중…';
+      let mine = null; mine = prepared = shrinkImage(f, t => { if (!mine || prepared === mine) tag.textContent = '⏳ ' + t + '…'; });
+      mine.then(img => { if (prepared === mine){ tag.textContent = '✅ 사진 준비 완료'; showPv(URL.createObjectURL(img.blob)); } })
+          .catch(() => { if (prepared === mine) tag.textContent = '⚠️ 이 사진은 열 수 없어요'; });
+    };
+    const x = m.querySelector('#wpvx'); if (x) x.onclick = () => { photoFile = null; prepared = null; photoUrl = null; wimg.value = ''; tag.hidden = true; showPv(null); };
+    if (isCloud) ta.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); m.querySelector('#wgo').click(); } };
+    m.querySelector('#wgo').onclick = async e => {
+      const btn = e.target, txt = ta.value.trim();
+      let lnk = (m.querySelector('#wlnk')?.value || '').trim();
+      if (lnk && !/^https?:\/\//i.test(lnk)) lnk = 'https://' + lnk;
+      if (!txt && !photoFile && !photoUrl) return toast(isCloud ? '낱말을 써 주세요' : '내용을 쓰거나 사진을 붙여 주세요', true);
+      btn.disabled = true;
+      try {
+        let image_url = photoUrl;
+        if (photoFile){ btn.textContent = '📷 사진 올리는 중…'; image_url = await uploadTeacherImage(photoFile, b.share_code, prepared); }
+        const row = { content: txt, link_url: lnk || null, image_url, color: isCloud ? 'white' : color };
+        if (post) await q(sb.from('posts').update(row).eq('id', post.id));
+        else await q(sb.from('posts').insert({ ...row, board_id: b.id, section_id: sec, status: 'approved', sort_order: -Date.now() / 1e10 }));
+        if (!isCloud) S.tColor = color;
+        closeModal(); toast(post ? '고쳤어요' : '붙였어요! 🎉'); ping(); await refresh();
+      } catch(err){ btn.disabled = false; btn.textContent = post ? '고치기' : '붙이기!'; }
+    };
+  });
+}
+
 // ---------- 모둠 캔버스 관리 ----------
 const ANI = ['🐶','🐱','🐰','🐻','🐼','🦊','🐨','🐯','🦁','🐸','🐷','🐵','🐥','🐧','🦄','🐹','🐮','🐙','🦋','🐞','🐳','🦔','🐿️','🦉','🐢','🐬','🐝','🦕','🐲','🦒','🐌','🦀','🐠','🦩','🐣'];
+// ---------- 캔버스 모아 보기 (학생 작업을 한 화면에) ----------
+const CV = { cache: new Map(), page: 1, view: store.get('cb_cvview') || 'gallery', size: +(store.get('cb_cvsize') || 220) };
+const CV_NOTE = { lemon:'#FFF4BF', peach:'#FFE0D1', mint:'#D3F5E6', sky:'#D6ECFF', lavender:'#E8DFFF', pink:'#FFDDEA' };
+async function allRows(make){
+  const out = [];
+  for (let i = 0; ; i += 1000){
+    const { data, error } = await make().range(i, i + 999);
+    if (error) throw error;
+    out.push(...data); if (data.length < 1000) break;
+  }
+  return out;
+}
+const chunks = (a, n) => { const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; };
+// 바뀐 것만 다시 받아서 데이터 아끼기 (id·고친 시각만 먼저 확인)
+async function loadCanvasThumbs(groups){
+  const gids = groups.map(g => g.id);
+  const pages = [];
+  for (const c of chunks(gids, 80)) pages.push(...await allRows(() => sb.from('canvas_pages').select('id,group_id,sort_order,background,created_at').in('group_id', c).order('sort_order').order('created_at')));
+  const byG = {};
+  for (const p of pages) (byG[p.group_id] ||= []).push(p);
+  for (const l of Object.values(byG)) l.sort((a, b) => a.sort_order - b.sort_order || String(a.created_at).localeCompare(String(b.created_at)));
+  const maxPages = Math.max(1, ...Object.values(byG).map(l => l.length));
+  CV.page = Math.min(CV.page, maxPages);
+  const sel = {};
+  for (const g of gids) sel[g] = (byG[g] || [])[CV.page - 1] || null;
+  const pids = Object.values(sel).filter(Boolean).map(p => p.id);
+  const heads = [];
+  for (const c of chunks(pids, 80)) heads.push(...await allRows(() => sb.from('canvas_items').select('id,updated_at').in('page_id', c)));
+  const alive = new Set(heads.map(h => h.id));
+  for (const id of [...CV.cache.keys()]) if (!alive.has(id)) CV.cache.delete(id);
+  const need = heads.filter(h => !CV.cache.has(h.id) || CV.cache.get(h.id).updated_at !== h.updated_at).map(h => h.id);
+  for (const c of chunks(need, 100)){
+    const rows = await allRows(() => sb.from('canvas_items').select('*').in('id', c));
+    rows.forEach(r => CV.cache.set(r.id, r));
+  }
+  return { sel, maxPages, pagesOf: Object.fromEntries(gids.map(g => [g, (byG[g] || []).length])) };
+}
+function cvPath(pts){
+  if (!pts.length) return '';
+  if (pts.length === 1) return `M${pts[0][0]} ${pts[0][1]} l0.1 0`;
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let k = 1; k < pts.length - 1; k++){ const mx = (pts[k][0] + pts[k + 1][0]) / 2, my = (pts[k][1] + pts[k + 1][1]) / 2; d += ` Q${pts[k][0]} ${pts[k][1]} ${mx} ${my}`; }
+  const L = pts[pts.length - 1]; return d + ` L${L[0]} ${L[1]}`;
+}
+function cvItemHtml(i){
+  const d = i.data || {}, pos = `left:${+i.x}px;top:${+i.y}px;width:${+i.w}px;height:${+i.h}px;`;
+  if (i.kind === 'note') return `<div class="it note" style="${pos}background:${CV_NOTE[d.color] || CV_NOTE.lemon}"><div class="tx" style="font-size:${+d.fs || 30}px">${esc(d.text || '')}</div></div>`;
+  if (i.kind === 'text') return `<div class="it textb" style="${pos}"><div class="tx" style="font-size:${+d.fs || 48}px;color:${esc(d.color || '#3A3550')}">${esc(d.text || '')}</div></div>`;
+  if (i.kind === 'image') return `<div class="it" style="${pos}"><img src="${esc(d.src)}" alt="" loading="lazy"></div>`;
+  if (i.kind === 'video') return `<div class="it vid" style="${pos}background:#000;border-radius:12px"><img src="https://i.ytimg.com/vi/${esc(d.yt)}/hqdefault.jpg" alt="" loading="lazy"></div>`;
+  if (i.kind === 'shape') return `<div class="it" style="${pos}background:${esc(d.fill || '#D6ECFF')};border:${d.line ? `6px solid ${esc(d.line)}` : '0'};border-radius:${d.shape === 'ellipse' ? '50%' : '14px'}"></div>`;
+  if (i.kind === 'stroke') return `<div class="it stroke" style="${pos}"><svg viewBox="0 0 ${+d.vw || +i.w} ${+d.vh || +i.h}" preserveAspectRatio="none"><path d="${cvPath(d.pts || [])}" fill="none" stroke="${esc(d.color || '#3A3550')}" stroke-width="${+d.sw || 6}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>`;
+  return '';
+}
+function cvThumbHtml(page){
+  if (!page) return '<div class="empty0">이 쪽이 없어요</div>';
+  const items = [...CV.cache.values()].filter(i => i.page_id === page.id).sort((a, b) => a.z - b.z);
+  return `<div class="pg0" style="background:${esc(page.background || '#fff')}">${items.map(cvItemHtml).join('')}</div>${items.length ? '' : '<div class="empty0">아직 아무것도 없어요</div>'}`;
+}
+// 카드 크기에 맞게 1600×900 쪽을 줄여 보여 주기
+function fitThumbs(){ document.querySelectorAll('.cvth').forEach(t => { const p = t.querySelector('.pg0'); if (p) p.style.transform = `scale(${t.clientWidth / 1600})`; }); }
+addEventListener('resize', () => { clearTimeout(window._ft); window._ft = setTimeout(fitThumbs, 150); });
+// 학생 캔버스에 '다시 불러와' 신호 보내기 (잠금·삭제가 바로 보이게)
+function cvPoke(gid){ try { const ch = sb.channel('canvas:' + gid); Promise.resolve(ch.send({ type:'broadcast', event:'op', payload:{ type:'pages' } })).finally(() => setTimeout(() => sb.removeChannel(ch), 500)); } catch(e){} }
+function cvBar(b, d){
+  const pages = d.maxPages || 1;
+  return `<div class="cvbar">
+    <div class="seg"><button class="${CV.view === 'gallery' ? 'on' : ''}" data-act="cv-view" data-id="gallery">🖼 모아 보기</button><button class="${CV.view === 'list' ? 'on' : ''}" data-act="cv-view" data-id="list">📋 목록</button></div>
+    ${CV.view === 'gallery' ? `
+      ${pages > 1 ? `<span class="muted" style="font-size:13px">쪽</span><div class="seg">${Array.from({ length: pages }, (_, k) => `<button class="${CV.page === k + 1 ? 'on' : ''}" data-act="cv-page" data-id="${k + 1}">${k + 1}</button>`).join('')}</div>` : ''}
+      <div class="seg">${[[220, '작게'], [300, '보통'], [440, '크게']].map(([w, t]) => `<button class="${CV.size === w ? 'on' : ''}" data-act="cv-size" data-id="${w}">${t}</button>`).join('')}</div>
+      <button class="sm ghost" data-act="cv-refresh" title="지금 새로 고침">🔄</button>` : ''}
+    <span class="sp"></span>
+    ${d.groups.length ? `<button class="sm" data-act="cv-lock-all" data-id="1">🔒 모두 잠그기</button><button class="sm" data-act="cv-lock-all" data-id="0">🔓 모두 풀기</button>` : ''}
+  </div>`;
+}
+function cvCard(b, d, g, title, icon, extra=''){
+  const pc = d.pagesOf?.[g?.id] || 0;
+  return `<div class="cvcard ${g ? '' : 'off'} ${g?.locked ? 'lk' : ''}">
+    <div class="cvhd"><span>${icon}</span><span>${esc(title)}</span>${g?.locked ? '<span class="badge tonly">🔒 잠김</span>' : ''}<span class="sp"></span>${pc > 1 ? `<span class="muted" style="font-family:'Noto Sans KR';font-size:12px">${pc}쪽</span>` : ''}</div>
+    <div class="cvth" ${g ? `data-act="cv-open" data-id="${g.id}" title="크게 열기"` : ''}>${!g ? '<div class="empty0">아직 안 들어왔어요</div>' : !pc ? '<div class="empty0">아직 시작 안 했어요</div>' : cvThumbHtml(d.sel?.[g.id])}</div>
+    ${extra}
+    ${g ? `<div class="cvft">
+      <button class="sm ${g.locked ? 'tonly' : ''}" data-act="cv-lock" data-id="${g.id}">${g.locked ? '🔓 풀기' : '🔒 잠그기'}</button>
+      <a href="${esc(canvasUrl(b, g.id, true))}" target="_blank" rel="noopener"><button class="sm">▶ 발표</button></a>
+      <span class="sp"></span><button class="sm ghost danger" data-act="${b.canvas_mode === 'individual' ? 'cv-del' : 'cg-del'}" data-id="${g.id}" title="${b.canvas_mode === 'individual' ? '캔버스 지우기' : '모둠 삭제'}">🗑 지우기</button></div>` : ''}
+  </div>`;
+}
 const canvasUrl = (b, g, present) => new URL(`c.html?b=${b.share_code}&g=${g}${present ? '&present=1' : ''}`, location.href).href;
 function renderCanvasPersonal(b, d){
   const act = S.students.filter(s => s.active);
   const byStu = sid => d.groups.find(g => (g.members || []).length === 1 && g.members[0] === sid);
   const started = act.filter(s => byStu(s.id)).length;
-  return `
+  const top = `
     <div class="info">
       <div class="infobox">🙋 개인 캔버스 · 시작한 학생 <b>${started}</b> / ${act.length}명</div>
       <div class="row"><button class="sm" data-act="cp-ensure">📋 모든 학생 캔버스 미리 만들기</button></div>
-    </div>
-    <table class="t"><tr><th style="width:70px">번호</th><th>이름</th><th>캔버스</th><th style="width:220px"></th></tr>
+    </div>${cvBar(b, d)}`;
+  if (CV.view === 'gallery') return top + `<div class="cvgrid" style="--cvw:${CV.size}px">${act.map(s => cvCard(b, d, byStu(s.id), `${s.number}번 ${s.name}`, ANI[(s.number - 1) % ANI.length])).join('')}</div>
+    <p class="muted" style="font-size:13px;line-height:1.7;margin-top:14px">💡 15초마다 저절로 새로 고쳐져요. 그림을 누르면 그 학생 캔버스가 새 탭에서 크게 열려요. 🔒 잠그면 학생은 보기만 할 수 있어요.</p>`;
+  return top + `
+    <table class="t"><tr><th style="width:70px">번호</th><th>이름</th><th>캔버스</th><th style="width:330px"></th></tr>
     ${act.map(s => { const g = byStu(s.id); return `<tr><td>${s.number}</td><td>${ANI[(s.number - 1) % ANI.length]} ${esc(s.name)}</td>
       <td>${g ? '<span class="badge open">만들어짐</span>' : '<span class="badge closed">아직 안 들어옴</span>'}</td>
-      <td>${g ? `<div class="row"><a href="${esc(canvasUrl(b, g.id))}" target="_blank" rel="noopener"><button class="sm">↗ 열기</button></a><a href="${esc(canvasUrl(b, g.id, true))}" target="_blank" rel="noopener"><button class="sm">▶ 발표</button></a></div>` : ''}</td></tr>`; }).join('')}
+      <td>${g ? `<div class="row"><a href="${esc(canvasUrl(b, g.id))}" target="_blank" rel="noopener"><button class="sm">↗ 열기</button></a><a href="${esc(canvasUrl(b, g.id, true))}" target="_blank" rel="noopener"><button class="sm">▶ 발표</button></a><button class="sm ${g.locked ? 'tonly' : ''}" data-act="cv-lock" data-id="${g.id}">${g.locked ? '🔓 풀기' : '🔒 잠그기'}</button><button class="sm ghost danger" data-act="cv-del" data-id="${g.id}">🗑</button></div>` : ''}</td></tr>`; }).join('')}
     </table>
     <p class="muted" style="font-size:13px;line-height:1.7;margin-top:14px">💡 학생은 보드 QR로 들어와 이름과 비밀번호를 누르면 자기 캔버스로 바로 가요. 같은 틀(제목, 활동지)을 모두에게 주려면 ‘모든 학생 캔버스 미리 만들기’를 누른 뒤, 아무 학생 캔버스에서 틀을 만들고 ‘📤 모든 학생에게 복사’를 누르세요.</p>`;
 }
@@ -1052,7 +1256,8 @@ function renderCanvasGroups(b, d){
       <div class="infobox">🎨 모둠 <b>${d.groups.length}</b>개 · 배정된 학생 <b>${act.length - un.length}</b> / ${act.length}명</div>
       <div class="infobox">🙋 아직 모둠을 안 고른 학생 ${un.length ? un.map(s => `<span class="chip">${s.number} ${esc(s.name)}</span>`).join('') : '<b>없음 🎉</b>'}</div>
       <div class="row"><button class="sm" data-act="cg-auto">🎲 자동으로 나누기</button><button class="sm" data-act="cg-add">＋ 모둠 추가</button></div>
-    </div>
+    </div>${cvBar(b, d)}
+    ${CV.view === 'gallery' ? `<div class="cvgrid" style="--cvw:${CV.size}px">${d.groups.map(g => cvCard(b, d, g, g.name, '🧩', `<div style="padding:6px 10px 0;min-height:30px">${(g.members || []).map(stu).filter(Boolean).map(s => `<span class="chip">${ANI[(s.number - 1) % ANI.length]} ${s.number} ${esc(s.name)}</span>`).join('') || '<span class="muted" style="font-size:12px">모둠원이 없어요</span>'}</div>`)).join('')}</div>` : `
     <div class="grid">${d.groups.map(g => `
       <div class="bcard" style="cursor:default">
         <div class="bthumb" style="background:${esc(b.background || BGS[0])};height:70px"><span class="badge">${(g.members || []).length}명</span></div>
@@ -1066,7 +1271,7 @@ function renderCanvasGroups(b, d){
             <span class="sp"></span><button class="sm ghost danger" data-act="cg-del" data-id="${g.id}" title="모둠 삭제">🗑</button>
           </div>
         </div>
-      </div>`).join('')}</div>
+      </div>`).join('')}</div>`}
     <p class="muted" style="font-size:13px;line-height:1.7;margin-top:14px">💡 학생은 보드 링크나 QR로 들어와 비밀번호를 누른 뒤 <b>들어올 때마다 자기 모둠을 골라</b> 들어가고, 자기 모둠 캔버스만 볼 수 있어요. 잘못 고른 학생은 스스로 ‘🔁 모둠 바꾸기’를 하거나, 선생님이 👥 모둠원에서 옮겨 주세요. 선생님이 ↗ 열기로 들어가면 모든 것을 고치고 🔒 잠글 수 있고, ‘📤 모든 모둠에 복사’로 활동지 틀을 나눠 줄 수 있어요.</p>`;
 }
 async function saveGroups(changes){
@@ -1080,7 +1285,7 @@ function startLive(){
   S.channel = sb.channel('board:' + b.share_code)
     .on('broadcast', { event:'changed' }, () => softReload())
     .subscribe();
-  S.timer = setInterval(softReload, 30000);
+  S.timer = setInterval(softReload, b.layout === 'canvas' ? 15000 : 30000);
 }
 function stopLive(){
   if (S.channel){ sb.removeChannel(S.channel); S.channel = null; }
@@ -1454,6 +1659,31 @@ const ACT = {
     if (error) return toast(/pinned/.test(error.message) ? '먼저 Supabase에서 update_02 SQL을 실행해 주세요' : nice(error.message), true);
     toast(p.pinned ? '고정을 풀었어요' : '📌 맨 위에 고정했어요'); ping(); await refresh();
   },
+  'cv-view': v => { CV.view = v; store.set('cb_cvview', v); S.detail = null; render(); loadDetail().then(render); },
+  'cv-page': n => { CV.page = +n; loadDetail().then(render); },
+  'cv-size': w => { CV.size = +w; store.set('cb_cvsize', w); render(); },
+  'cv-refresh': () => loadDetail().then(render),
+  'cv-open': id => window.open(canvasUrl(boardById(S.view.id), id), '_blank', 'noopener'),
+  'cv-lock': async id => {
+    const g = S.detail.groups.find(x => x.id === id), v = !g.locked;
+    const { error } = await sb.from('canvas_groups').update({ locked: v }).eq('id', id);
+    if (error) return toast(/locked/.test(error.message || '') ? '먼저 Supabase에서 update_10 SQL을 실행해 주세요' : nice(error.message), true);
+    g.locked = v; cvPoke(id); render();
+    toast(v ? '🔒 잠갔어요. 학생은 보기만 할 수 있어요' : '🔓 잠금을 풀었어요');
+  },
+  'cv-lock-all': async on => {
+    const v = on === '1', b = boardById(S.view.id);
+    const { error } = await sb.from('canvas_groups').update({ locked: v }).eq('board_id', b.id);
+    if (error) return toast(/locked/.test(error.message || '') ? '먼저 Supabase에서 update_10 SQL을 실행해 주세요' : nice(error.message), true);
+    S.detail.groups.forEach(g => { g.locked = v; cvPoke(g.id); }); render();
+    toast(v ? '🔒 모두 잠갔어요' : '🔓 모두 풀었어요');
+  },
+  'cv-del': async id => {
+    const g = S.detail.groups.find(x => x.id === id);
+    if (!await confirmBox(`‘${g.name}’ 캔버스를 지울까요? 그린 것이 모두 지워지고 되돌릴 수 없어요. 학생이 다시 들어오면 빈 캔버스가 새로 생겨요.`, '캔버스 지우기', true)) return;
+    await q(sb.from('canvas_groups').delete().eq('id', id)); cvPoke(id);
+    toast('캔버스를 지웠어요'); await refresh();
+  },
   'cp-ensure': async () => {
     const b = boardById(S.view.id);
     const { data, error } = await sb.rpc('canvas_ensure_all', { p_code: b.share_code });
@@ -1591,28 +1821,15 @@ const ACT = {
     if (!await confirmBox('이 글을 지울까요?', '삭제', true)) return;
     await q(sb.from('posts').delete().eq('id', id)); ping(); await refresh();
   },
-  'teacher-post': () => {
-    const d = S.detail;
-    if (!d?.sections.length) return toast('먼저 ⚙️ 설정에서 칼럼을 만들어 주세요', true);
-    openModal(`<h3>✏️ 선생님 글</h3><form>
-      <label class="f">칼럼</label><select name="sec">${d.sections.map(s => `<option value="${s.id}">${esc(s.title)}</option>`).join('')}</select>
-      <label class="f">내용</label><textarea name="txt" placeholder="예시 글이나 안내를 써 주세요"></textarea>
-      <label class="f">사진 (선택)</label><input name="img" type="file" accept="image/*,.heic,.heif">
-      <label class="f">링크 (선택)</label><input name="lnk" type="url" placeholder="https://">
-      <label class="f">색</label><div class="swatches">${Object.entries(COLORS).map(([k, v], i) => `<label><input type="radio" name="color" value="${k}" ${i === 3 ? 'checked' : ''} style="display:none"><div class="sw" style="background:${v};border-color:${i === 3 ? 'var(--ink)' : '#eee'}" onclick="this.parentNode.parentNode.querySelectorAll('.sw').forEach(x=>x.style.borderColor='#eee');this.style.borderColor='var(--ink)'"></div></label>`).join('')}</div>
-      <div class="mfoot"><button type="button" onclick="closeModal()">취소</button><button class="main">올리기</button></div></form>`, m => {
-      m.querySelector('form').onsubmit = async e => {
-        e.preventDefault();
-        const f = e.target, file = f.img.files[0];
-        if (!f.txt.value.trim() && !file) return toast('내용을 쓰거나 사진을 골라 주세요', true);
-        f.querySelector('.main').disabled = true;
-        let image_url = null;
-        try { if (file) image_url = await uploadTeacherImage(file, boardById(S.view.id).share_code); }
-        catch(err){ f.querySelector('.main').disabled = false; return; }
-        await q(sb.from('posts').insert({ board_id: S.view.id, section_id: f.sec.value, content: f.txt.value.trim(), link_url: f.lnk.value.trim() || null, image_url, color: f.color.value, status:'approved', sort_order: -Date.now() / 1e10 }));
-        closeModal(); toast('올렸어요'); ping(); await refresh();
-      };
-    });
+  'teacher-post': () => teacherWrite(null),
+  't-write': id => teacherWrite(id || null),
+  't-edit': id => teacherWrite(null, S.detail?.posts?.find(p => p.id === id)),
+  'folder-teacher': async id => {
+    const f = folderById(id), on = !f.teacher_only;
+    if (on && !await confirmBox(`‘${f.name}’을(를) 교사용 폴더로 바꿀까요? 이 폴더와 하위 폴더 안의 보드는 학생이 링크·QR로 들어올 수 없어요. 언제든 다시 풀 수 있어요.`, '교사용으로 바꾸기')) return;
+    const { error } = await sb.from('folders').update({ teacher_only: on }).eq('id', id);
+    if (error) return toast(/teacher_only/.test(error.message || '') ? '먼저 Supabase에서 update_10 SQL을 실행해 주세요' : nice(error.message), true);
+    toast(on ? '🔒 교사용 폴더로 바꿨어요' : '교사용을 풀었어요. 학생이 다시 들어올 수 있어요'); await refresh();
   },
   'pick-bg': (bg, el) => {
     const m = el.closest('.modal');
