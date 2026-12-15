@@ -10,13 +10,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>캔버스 · 우리반 보드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light only;--cream:#FFF9F0;--ink:#3A3550;--ink2:#5E5873;--line:#EEE6DA;--main:#7C8CFF;--main-soft:#E8EBFF;--danger:#F06A6A;--sel:#7C8CFF}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#EFE9DF;color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:500;font-size:16px;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;user-select:none}
-h1,h2,h3,.jua{font-family:'Jua',sans-serif;font-weight:400;margin:0}
+h1,h2,h3,.jua{font-family:'Black Han Sans',sans-serif;font-weight:400;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:#fff;border-radius:14px;min-height:44px;padding:8px 14px;transition:transform .1s}
 button:active{transform:scale(.94)}
@@ -26,7 +26,7 @@ button.soft{background:#F4EDE2}
 /* 상단 */
 .top{position:fixed;left:0;right:0;top:0;height:60px;z-index:20;display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(255,249,240,.96);border-bottom:2px solid var(--line)}
 .top h1{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
-.gname{background:var(--main-soft);color:#4B57C8;border-radius:999px;padding:4px 12px;font-family:'Jua';font-size:16px;white-space:nowrap}
+.gname{background:var(--main-soft);color:#4B57C8;border-radius:999px;padding:4px 12px;font-family:'Black Han Sans';font-size:16px;white-space:nowrap}
 .online{display:flex;gap:2px;font-size:22px}
 .online span{position:relative}
 .online span::after{content:'';position:absolute;right:-1px;bottom:1px;width:8px;height:8px;border-radius:50%;background:#3DBE8B;border:2px solid #fff}
@@ -40,7 +40,7 @@ button.soft{background:#F4EDE2}
 .rail .lbl{font-size:11px;color:var(--ink2);text-align:center;margin:4px 0 0}
 .rail .hr{height:2px;background:var(--line);margin:6px 2px;flex:none}
 .pages{display:flex;flex-direction:column;gap:5px}
-.pg{width:100%;min-height:40px;padding:4px 4px;border-radius:12px;background:#fff;border:2px solid var(--line);font-family:'Jua';font-size:15px;line-height:1.15}
+.pg{width:100%;min-height:40px;padding:4px 4px;border-radius:12px;background:#fff;border:2px solid var(--line);font-family:'Black Han Sans';font-size:15px;line-height:1.15}
 .pg small{display:block;font-family:'Noto Sans KR';font-size:11px}
 .pg.on{border-color:var(--main);background:var(--main-soft);color:#4B57C8}
 .pgadd{background:transparent;border:2px dashed #CFC5B5;color:var(--ink2)}
@@ -102,21 +102,58 @@ body.norail{--rail:0px}
 .big{font-size:64px}
 .muted{color:var(--ink2)}
 .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;width:min(720px,100%);margin-top:10px}
-.glist button{min-height:90px;border-radius:20px;font-family:'Jua';font-size:18px;box-shadow:0 3px 0 #EFE5D6}
+.glist button{min-height:90px;border-radius:20px;font-family:'Black Han Sans';font-size:18px;box-shadow:0 3px 0 #EFE5D6}
 
 /* 발표 모드 */
 .present{position:fixed;inset:0;z-index:60;background:#26222f;display:flex;align-items:center;justify-content:center}
 .present .wrap{position:absolute}
-.present .nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#fff;font-family:'Jua';font-size:20px}
+.present .nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;color:#fff;font-family:'Black Han Sans';font-size:20px}
 .present .nav button{min-width:64px;min-height:56px;font-size:24px;background:rgba(255,255,255,.15);color:#fff}
 .present .x{position:fixed;top:14px;right:14px;background:rgba(255,255,255,.15);color:#fff;z-index:2}
 .present .item{pointer-events:none}
 
 .toast{position:fixed;left:calc(50% - var(--rail) / 2);top:72px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:16px;z-index:99;opacity:0;pointer-events:none;transition:opacity .2s;font-size:15px;max-width:90vw;text-align:center}
 .toast.show{opacity:1}.toast.err{background:var(--danger)}
-.busy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:18px 26px;border-radius:20px;z-index:80;box-shadow:0 10px 30px rgba(0,0,0,.2);font-family:'Jua';font-size:18px}
+.busy{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;padding:18px 26px;border-radius:20px;z-index:80;box-shadow:0 10px 30px rgba(0,0,0,.2);font-family:'Black Han Sans';font-size:18px}
 @media (max-width:700px){ :root{--rail:68px} .tool{min-height:50px;font-size:21px} .top h1{max-width:24vw} }
 .lockon{background:#FFE6E6;border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap;color:#B23B3B}
+
+/* ===== 팝 테마 (12/15): 굵은 검정 테두리 + 진한 색 + 블랙한산스 제목 ===== */
+:root{--cream:#FFF3E6;--paper:#FFFFFF;--ink:#1E1E1E;--ink2:#4D4740;--line:#1E1E1E;--main:#4F5BFF;--main-soft:#E2E4FF;--danger:#F03E3E;--danger-soft:#FFE3E3;--ok:#12B886;--ok-soft:#D3F9E8;
+  --sky:#9AD4FF;--mint:#8EEBC1;--lemon:#FFE14D;--peach:#FFB98A;--lavender:#CDB8FF;--pink:#FFA6C4;--pop:3px 3px 0 #1E1E1E;--pop-l:5px 5px 0 #1E1E1E}
+h1,h2,h3,.jua{letter-spacing:-.2px}
+.post,.bcard,.cvcard,.stu,.sheet,.modal,.zoomp,.empty,.lay{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important}
+.post{border-radius:18px}
+.bcard:hover,.lay:hover{transform:translate(-2px,-2px);box-shadow:var(--pop-l)!important}
+.stu:active,.bcard:active,.lay:active{transform:translate(3px,3px);box-shadow:none!important}
+.post.pinned{outline:0!important;box-shadow:4px 4px 0 #FF8A00!important}
+.col,.mywords,.cloudbox{border:2.5px solid var(--ink)}
+button.soft,label.soft,.wpick label,.pin button,.me button,.sfoot button:not(.main){border:2px solid var(--ink)!important;background:#fff!important}
+.pin button:active,button.soft:active{transform:translate(2px,2px)}
+.col{background:rgba(255,255,255,.78)!important;border-radius:20px}
+.fab,.tfab{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important;background:var(--lemon)!important;color:var(--ink)!important}
+.fab:active,.tfab:active{transform:translate(3px,3px)!important;box-shadow:none!important}
+button.main{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important;background:var(--main)!important;color:#fff!important}
+button.main:active{transform:translate(3px,3px);box-shadow:none!important}
+button.danger.fill{border-color:var(--ink)!important;box-shadow:var(--pop)}
+.addhere{border:2.5px dashed var(--ink)!important;color:var(--ink)!important;background:#fff!important;border-radius:14px}
+.top{border-bottom:2.5px solid var(--ink)!important}
+.seg{background:#fff!important;border:2px solid var(--ink)}
+.seg button.on,.seg input:checked + .segbtn{background:var(--lemon)!important;box-shadow:none!important;color:var(--ink)!important}
+.nav.on{background:var(--lemon)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--ink)}
+.badge{border:1.5px solid var(--ink);color:var(--ink)!important}
+.chip{border:1.5px solid var(--ink)}
+.chip.on,.wchips button.on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+.wchip{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+.cdot,.wdots button{border:3px solid var(--ink)!important}
+.cdot.on,.wdots button.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)!important;box-shadow:3px 3px 0 var(--main)}
+.tool.on{background:var(--lemon)!important;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.tool.on small{color:var(--ink)!important}
+.pg.on{background:var(--lemon)!important}
+.toast{border:2.5px solid #fff;box-shadow:var(--pop)}
+.me{border:2px solid var(--ink)}
+.notice{border:2px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -137,7 +174,7 @@ const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 const P = new URLSearchParams(location.search);
 const CODE = P.get('b') || '';
 const W = 1600, H = 900;
-const NOTE_COLORS = { lemon:'#FFF4BF', peach:'#FFE0D1', mint:'#D3F5E6', sky:'#D6ECFF', lavender:'#E8DFFF', pink:'#FFDDEA' };
+const NOTE_COLORS = { lemon:'#FFE14D', peach:'#FFB98A', mint:'#8EEBC1', sky:'#9AD4FF', lavender:'#CDB8FF', pink:'#FFA6C4' };
 const INK = ['#3A3550','#F06A6A','#FF9F43','#2BB673','#3D8BFD','#9B6BFF','#FFFFFF'];
 const ANIMALS = ['🐶','🐱','🐰','🐻','🐼','🦊','🐨','🐯','🦁','🐸','🐷','🐵','🐥','🐧','🦄','🐹','🐮','🐙','🦋','🐞','🐳','🦔','🐿️','🦉','🐢','🐬','🐝','🦕','🐲','🦒','🐌','🦀','🐠','🦩','🐣'];
 const ani = n => n ? ANIMALS[(n - 1) % ANIMALS.length] : '🙂';
@@ -322,7 +359,7 @@ function itemHtml(i){
   else if (i.kind === 'video') inner = S.playing === i.id
       ? `<iframe src="https://www.youtube-nocookie.com/embed/${esc(d.yt)}?autoplay=1&playsinline=1&rel=0&start=${+d.start || 0}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="유튜브 영상"></iframe><div class="stop" data-stop="${i.id}" title="닫기">✕</div>`
       : `<img src="https://i.ytimg.com/vi/${esc(d.yt)}/hqdefault.jpg" alt="영상"><div class="play" data-play="${i.id}" title="재생">▶</div>`;
-  else if (i.kind === 'shape') inner = `<div style="background:${esc(d.fill || '#D6ECFF')};border:${d.line ? `6px solid ${esc(d.line)}` : '0'};border-radius:${d.shape === 'ellipse' ? '50%' : '14px'}"></div>`;
+  else if (i.kind === 'shape') inner = `<div style="background:${esc(d.fill || '#9AD4FF')};border:${d.line ? `6px solid ${esc(d.line)}` : '0'};border-radius:${d.shape === 'ellipse' ? '50%' : '14px'}"></div>`;
   else if (i.kind === 'stroke') inner = `<svg viewBox="0 0 ${d.vw || i.w} ${d.vh || i.h}" preserveAspectRatio="none"><path d="${pathD(d.pts || [])}" fill="none" stroke="${esc(d.color || '#3A3550')}" stroke-width="${d.sw || 6}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
   const cls = { note:'note', text:'textb', image:'img', shape:'shape', stroke:'stroke', video:'video' }[i.kind];
   const bg = i.kind === 'note' ? `background:${NOTE_COLORS[d.color] || NOTE_COLORS.lemon};` : '';
@@ -527,7 +564,7 @@ function addItem(kind, x, y, extra={}){
               w: size[0], h: size[1], z: maxZ() + 1, locked:false, data: {} };
   if (kind === 'note') i.data = { text:'', color: S.note, fs: 30 };
   if (kind === 'text') i.data = { text:'', color: S.ink === '#FFFFFF' ? '#3A3550' : S.ink, fs: 48 };
-  if (kind === 'shape') i.data = { shape: S.shape, fill: '#D6ECFF' };
+  if (kind === 'shape') i.data = { shape: S.shape, fill: '#9AD4FF' };
   Object.assign(i.data, extra);
   S.items.set(i.id, i); renderItem(i.id);
   setTool('select'); select(i.id);
@@ -802,7 +839,7 @@ function pageMenu(){
     <button class="soft" data-m="left" ${idx === 0 ? 'disabled' : ''}>⬅️ 앞으로 보내기</button>
     <button class="soft" data-m="right" ${idx === S.pages.length - 1 ? 'disabled' : ''}>➡️ 뒤로 보내기</button>
     <div class="muted" style="font-size:14px;margin-top:4px">배경색</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${['#FFFFFF','#FFF9F0','#FFF4BF','#D3F5E6','#D6ECFF','#E8DFFF','#FFDDEA','#2F3B4B'].map(c => `<button data-bg="${c}" style="width:48px;height:48px;border-radius:50%;padding:0;background:${c};border:3px solid ${c === S.page.background ? '#3A3550' : '#eee'}"></button>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${['#FFFFFF','#FFF9F0','#FFE14D','#8EEBC1','#9AD4FF','#CDB8FF','#FFA6C4','#2F3B4B'].map(c => `<button data-bg="${c}" style="width:48px;height:48px;border-radius:50%;padding:0;background:${c};border:3px solid ${c === S.page.background ? '#3A3550' : '#eee'}"></button>`).join('')}</div>
     <button data-m="del" style="color:var(--danger);background:#FFE6E6;margin-top:8px" ${S.pages.length <= 1 ? 'disabled' : ''}>🗑️ 이 쪽 지우기</button>
   </div><div class="sfoot"><button class="soft" data-close>닫기</button></div>`, sh => {
     sh.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
@@ -847,7 +884,7 @@ function layersSheet(){
   const thumb = i => i.kind === 'image' ? `<img src="${esc(i.data.src)}" style="width:44px;height:32px;object-fit:cover;border-radius:6px">`
     : i.kind === 'video' ? `<img src="https://i.ytimg.com/vi/${esc(i.data.yt)}/default.jpg" style="width:44px;height:32px;object-fit:cover;border-radius:6px">`
     : i.kind === 'note' ? `<span style="display:inline-block;width:44px;height:32px;border-radius:6px;background:${NOTE_COLORS[i.data.color] || NOTE_COLORS.lemon}"></span>`
-    : i.kind === 'shape' ? `<span style="display:inline-block;width:44px;height:32px;border-radius:${i.data.shape === 'ellipse' ? '50%' : '6px'};background:${esc(i.data.fill || '#D6ECFF')}"></span>`
+    : i.kind === 'shape' ? `<span style="display:inline-block;width:44px;height:32px;border-radius:${i.data.shape === 'ellipse' ? '50%' : '6px'};background:${esc(i.data.fill || '#9AD4FF')}"></span>`
     : `<span style="display:inline-block;width:44px;text-align:center;font-size:22px">${itemLabel(i)[0]}</span>`;
   sheet(`<h3>🗂 레이어 <span class="muted" style="font-family:'Noto Sans KR';font-size:14px">위에 있을수록 앞에 보여요</span></h3>
     ${list.length ? `<div style="display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto">${list.map((i, k) => { const [ic, name, sub] = itemLabel(i); const can = canTouch(i); return `
@@ -968,7 +1005,7 @@ document.addEventListener('click', async e => {
 });
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-10a';
+const APP_VERSION = '2026-12-15a';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});

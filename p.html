@@ -11,13 +11,13 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>우리 아이 작업물 · 우리반 보드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{--cream:#FFF9F0;--ink:#3A3550;--ink2:#5E5873;--line:#EEE6DA;--main:#7C8CFF}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:500;font-size:16px}
-h1,h2,h3,.jua{font-family:'Jua',sans-serif;font-weight:400;margin:0}
+h1,h2,h3,.jua{font-family:'Black Han Sans',sans-serif;font-weight:400;margin:0}
 .wrap{max-width:980px;margin:0 auto;padding:22px 18px 60px}
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
 .top .bear{font-size:44px}
@@ -46,6 +46,43 @@ button{font:inherit;border:0;border-radius:14px;padding:10px 16px;background:#ff
 .msg .big{font-size:56px;margin-bottom:10px}
 .foot{margin-top:40px;text-align:center;font-size:12px;color:var(--ink2)}
 @media print{ .noprint{display:none!important} body{background:#fff} .post{box-shadow:none;border:1px solid #ddd} .wrap{padding:0} }
+
+/* ===== 팝 테마 (12/15): 굵은 검정 테두리 + 진한 색 + 블랙한산스 제목 ===== */
+:root{--cream:#FFF3E6;--paper:#FFFFFF;--ink:#1E1E1E;--ink2:#4D4740;--line:#1E1E1E;--main:#4F5BFF;--main-soft:#E2E4FF;--danger:#F03E3E;--danger-soft:#FFE3E3;--ok:#12B886;--ok-soft:#D3F9E8;
+  --sky:#9AD4FF;--mint:#8EEBC1;--lemon:#FFE14D;--peach:#FFB98A;--lavender:#CDB8FF;--pink:#FFA6C4;--pop:3px 3px 0 #1E1E1E;--pop-l:5px 5px 0 #1E1E1E}
+h1,h2,h3,.jua{letter-spacing:-.2px}
+.post,.bcard,.cvcard,.stu,.sheet,.modal,.zoomp,.empty,.lay{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important}
+.post{border-radius:18px}
+.bcard:hover,.lay:hover{transform:translate(-2px,-2px);box-shadow:var(--pop-l)!important}
+.stu:active,.bcard:active,.lay:active{transform:translate(3px,3px);box-shadow:none!important}
+.post.pinned{outline:0!important;box-shadow:4px 4px 0 #FF8A00!important}
+.col,.mywords,.cloudbox{border:2.5px solid var(--ink)}
+button.soft,label.soft,.wpick label,.pin button,.me button,.sfoot button:not(.main){border:2px solid var(--ink)!important;background:#fff!important}
+.pin button:active,button.soft:active{transform:translate(2px,2px)}
+.col{background:rgba(255,255,255,.78)!important;border-radius:20px}
+.fab,.tfab{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important;background:var(--lemon)!important;color:var(--ink)!important}
+.fab:active,.tfab:active{transform:translate(3px,3px)!important;box-shadow:none!important}
+button.main{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important;background:var(--main)!important;color:#fff!important}
+button.main:active{transform:translate(3px,3px);box-shadow:none!important}
+button.danger.fill{border-color:var(--ink)!important;box-shadow:var(--pop)}
+.addhere{border:2.5px dashed var(--ink)!important;color:var(--ink)!important;background:#fff!important;border-radius:14px}
+.top{border-bottom:2.5px solid var(--ink)!important}
+.seg{background:#fff!important;border:2px solid var(--ink)}
+.seg button.on,.seg input:checked + .segbtn{background:var(--lemon)!important;box-shadow:none!important;color:var(--ink)!important}
+.nav.on{background:var(--lemon)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--ink)}
+.badge{border:1.5px solid var(--ink);color:var(--ink)!important}
+.chip{border:1.5px solid var(--ink)}
+.chip.on,.wchips button.on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+.wchip{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+.cdot,.wdots button{border:3px solid var(--ink)!important}
+.cdot.on,.wdots button.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)!important;box-shadow:3px 3px 0 var(--main)}
+.tool.on{background:var(--lemon)!important;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.tool.on small{color:var(--ink)!important}
+.pg.on{background:var(--lemon)!important}
+.toast{border:2.5px solid #fff;box-shadow:var(--pop)}
+.me{border:2px solid var(--ink)}
+.notice{border:2px solid var(--ink)}
 </style>
 </head>
 <body>

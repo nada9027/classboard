@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>우리반 보드</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
 <style>
 :root{
   color-scheme: light only;
@@ -22,7 +22,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{margin:0;background:var(--cream);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:500;font-size:17px;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-h1,h2,h3,.jua{font-family:'Jua',sans-serif;font-weight:400;margin:0}
+h1,h2,h3,.jua{font-family:'Black Han Sans',sans-serif;font-weight:400;margin:0}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:#fff;border-radius:16px;min-height:48px;padding:10px 18px;transition:transform .12s}
 button:active{transform:scale(.94)}
@@ -45,7 +45,7 @@ textarea{resize:none;min-height:140px;line-height:1.6}
 .pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
 .stu{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 8px;border-radius:22px;background:#fff;box-shadow:0 3px 0 #EFE5D6;min-height:130px}
 .stu .ani{font-size:44px;line-height:1}
-.stu .num{font-family:'Jua';font-size:20px}
+.stu .num{font-family:'Black Han Sans';font-size:20px}
 .stu .nm{font-size:15px;color:var(--ink2)}
 .stu:active{box-shadow:none;transform:translateY(3px)}
 
@@ -65,7 +65,7 @@ textarea{resize:none;min-height:140px;line-height:1.6}
 .colh{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 12px}
 .colh h2{font-size:21px}
 .colh .n{font-size:14px;color:var(--ink2);background:#fff;border-radius:999px;padding:2px 10px}
-.addhere{width:100%;margin-bottom:12px;background:rgba(255,255,255,.75);border:2px dashed rgba(124,140,255,.45);color:#5462D8;font-family:'Jua';font-size:17px}
+.addhere{width:100%;margin-bottom:12px;background:rgba(255,255,255,.75);border:2px dashed rgba(124,140,255,.45);color:#5462D8;font-family:'Black Han Sans';font-size:17px}
 .gridb{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;align-items:start}
 .wallb{column-width:250px;column-gap:16px}
 .wallb .post{break-inside:avoid}
@@ -79,18 +79,18 @@ textarea{resize:none;min-height:140px;line-height:1.6}
 @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .post .who{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink2);margin-bottom:8px}
 .post .who .ani{font-size:26px}
-.post .who b{font-family:'Jua';font-weight:400;font-size:18px;color:var(--ink);letter-spacing:-.2px}
+.post .who b{font-family:'Black Han Sans';font-weight:400;font-size:18px;color:var(--ink);letter-spacing:-.2px}
 .post .txt{cursor:zoom-in}
 .cloudbox{position:relative;background:rgba(255,255,255,.9);border-radius:24px;height:calc(100vh - 290px);min-height:300px;overflow:hidden;box-shadow:0 4px 0 rgba(120,100,80,.06)}
 .cloudbox canvas{position:absolute;left:0;top:0}
 .mywords{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding:12px 14px;background:rgba(255,255,255,.75);border-radius:18px}
-.wchip{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:6px 6px 6px 14px;font-family:'Jua';font-size:18px;box-shadow:0 2px 6px rgba(80,60,40,.08)}
+.wchip{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:6px 6px 6px 14px;font-family:'Black Han Sans';font-size:18px;box-shadow:0 2px 6px rgba(80,60,40,.08)}
 .wchip.pend{background:#FFF3E8}
 .wchip button{min-height:32px;min-width:32px;padding:0;border-radius:50%;background:#F4EDE2;font-size:14px}
 .zoomp{border-radius:22px;padding:20px 22px}
 .zoomp .who{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .zoomp .who .ani{font-size:40px}
-.zoomp .who b{font-family:'Jua';font-weight:400;font-size:28px}
+.zoomp .who b{font-family:'Black Han Sans';font-weight:400;font-size:28px}
 .zoomp .txt{white-space:pre-wrap;word-break:break-word;font-size:28px;line-height:1.6}
 .zoomp img.big{display:block;max-width:100%;max-height:60vh;margin:6px auto 10px;border-radius:16px}
 .sheet.wide{width:min(900px,100%)}
@@ -118,7 +118,7 @@ textarea{resize:none;min-height:140px;line-height:1.6}
 .cbtn{display:flex;align-items:center;gap:4px;font-size:15px;color:var(--ink2)}
 
 /* 쓰기 버튼 */
-.fab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:20;background:var(--main);color:#fff;font-family:'Jua';font-size:22px;padding:16px 26px;border-radius:999px;box-shadow:0 8px 20px rgba(124,140,255,.45);min-height:64px}
+.fab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:20;background:var(--main);color:#fff;font-family:'Black Han Sans';font-size:22px;padding:16px 26px;border-radius:999px;box-shadow:0 8px 20px rgba(124,140,255,.45);min-height:64px}
 
 /* 시트(모달) */
 .sheet-bg{position:fixed;inset:0;background:rgba(58,53,80,.35);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto}
@@ -140,7 +140,7 @@ textarea{resize:none;min-height:140px;line-height:1.6}
 .cmt .ct{flex:1;white-space:pre-wrap;word-break:break-word}
 .cmt .cw{font-size:13px;color:var(--ink2)}
 .pin{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-.pin button{font-family:'Jua';font-size:26px;min-height:64px;background:#F4EDE2}
+.pin button{font-family:'Black Han Sans';font-size:26px;min-height:64px;background:#F4EDE2}
 .pin button.main{background:var(--main);color:#fff}
 .pindots{display:flex;gap:12px;justify-content:center;margin:8px 0}
 .pindots i{width:18px;height:18px;border-radius:50%;background:#EEE6DA}
@@ -155,6 +155,43 @@ textarea{resize:none;min-height:140px;line-height:1.6}
   .col{flex-basis:84vw}
   .fab{right:16px;bottom:16px}
 }
+
+/* ===== 팝 테마 (12/15): 굵은 검정 테두리 + 진한 색 + 블랙한산스 제목 ===== */
+:root{--cream:#FFF3E6;--paper:#FFFFFF;--ink:#1E1E1E;--ink2:#4D4740;--line:#1E1E1E;--main:#4F5BFF;--main-soft:#E2E4FF;--danger:#F03E3E;--danger-soft:#FFE3E3;--ok:#12B886;--ok-soft:#D3F9E8;
+  --sky:#9AD4FF;--mint:#8EEBC1;--lemon:#FFE14D;--peach:#FFB98A;--lavender:#CDB8FF;--pink:#FFA6C4;--pop:3px 3px 0 #1E1E1E;--pop-l:5px 5px 0 #1E1E1E}
+h1,h2,h3,.jua{letter-spacing:-.2px}
+.post,.bcard,.cvcard,.stu,.sheet,.modal,.zoomp,.empty,.lay{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important}
+.post{border-radius:18px}
+.bcard:hover,.lay:hover{transform:translate(-2px,-2px);box-shadow:var(--pop-l)!important}
+.stu:active,.bcard:active,.lay:active{transform:translate(3px,3px);box-shadow:none!important}
+.post.pinned{outline:0!important;box-shadow:4px 4px 0 #FF8A00!important}
+.col,.mywords,.cloudbox{border:2.5px solid var(--ink)}
+button.soft,label.soft,.wpick label,.pin button,.me button,.sfoot button:not(.main){border:2px solid var(--ink)!important;background:#fff!important}
+.pin button:active,button.soft:active{transform:translate(2px,2px)}
+.col{background:rgba(255,255,255,.78)!important;border-radius:20px}
+.fab,.tfab{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important;background:var(--lemon)!important;color:var(--ink)!important}
+.fab:active,.tfab:active{transform:translate(3px,3px)!important;box-shadow:none!important}
+button.main{border:2.5px solid var(--ink)!important;box-shadow:var(--pop)!important;background:var(--main)!important;color:#fff!important}
+button.main:active{transform:translate(3px,3px);box-shadow:none!important}
+button.danger.fill{border-color:var(--ink)!important;box-shadow:var(--pop)}
+.addhere{border:2.5px dashed var(--ink)!important;color:var(--ink)!important;background:#fff!important;border-radius:14px}
+.top{border-bottom:2.5px solid var(--ink)!important}
+.seg{background:#fff!important;border:2px solid var(--ink)}
+.seg button.on,.seg input:checked + .segbtn{background:var(--lemon)!important;box-shadow:none!important;color:var(--ink)!important}
+.nav.on{background:var(--lemon)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--ink)}
+.badge{border:1.5px solid var(--ink);color:var(--ink)!important}
+.chip{border:1.5px solid var(--ink)}
+.chip.on,.wchips button.on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important}
+.wchip{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)!important}
+.cdot,.wdots button{border:3px solid var(--ink)!important}
+.cdot.on,.wdots button.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+input:focus,textarea:focus,select:focus{border-color:var(--ink)!important;box-shadow:3px 3px 0 var(--main)}
+.tool.on{background:var(--lemon)!important;box-shadow:inset 0 0 0 2.5px var(--ink)}
+.tool.on small{color:var(--ink)!important}
+.pg.on{background:var(--lemon)!important}
+.toast{border:2.5px solid #fff;box-shadow:var(--pop)}
+.me{border:2px solid var(--ink)}
+.notice{border:2px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -172,7 +209,7 @@ const CFG = window.CLASSBOARD_CONFIG;
 const sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY, { auth: { persistSession:false, autoRefreshToken:false } });
 const CODE = new URLSearchParams(location.search).get('b') || '';
 
-const COLORS = { white:'#FFFFFF', sky:'#D6ECFF', mint:'#D3F5E6', lemon:'#FFF4BF', peach:'#FFE0D1', lavender:'#E8DFFF', pink:'#FFDDEA' };
+const COLORS = { white:'#FFFFFF', sky:'#9AD4FF', mint:'#8EEBC1', lemon:'#FFE14D', peach:'#FFB98A', lavender:'#CDB8FF', pink:'#FFA6C4' };
 const ANIMALS = ['🐶','🐱','🐰','🐻','🐼','🦊','🐨','🐯','🦁','🐸','🐷','🐵','🐥','🐧','🦄','🐹','🐮','🐙','🦋','🐞','🐳','🦔','🐿️','🦉','🐢','🐬','🐝','🦕','🐲','🦒','🐌','🦀','🐠','🦩','🐣'];
 const ani = n => n ? ANIMALS[(n - 1) % ANIMALS.length] : '🙂';
 
@@ -333,7 +370,7 @@ function authorNum(a){ const m = String(a || '').match(/^(\d+)번/); return m ? 
 
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-10a';
+const APP_VERSION = '2026-12-15a';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -587,14 +624,14 @@ async function drawCloud(canvas, list, sig){
   canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
   const ctx = canvas.getContext('2d'); ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!list.length){
-    ctx.fillStyle = '#9A94AE'; ctx.textAlign = 'center'; ctx.font = `${Math.round(30 * dpr)}px Jua, sans-serif`;
+    ctx.fillStyle = '#9A94AE'; ctx.textAlign = 'center'; ctx.font = `${Math.round(30 * dpr)}px 'Black Han Sans', sans-serif`;
     ctx.fillText('첫 번째 낱말을 기다리고 있어요 ☁️', canvas.width / 2, canvas.height / 2); return;
   }
   try { await loadScript(WC_SRC); } catch(e){ ctx.fillStyle = '#999'; ctx.font = `${20 * dpr}px sans-serif`; ctx.fillText('낱말 구름 도구를 불러오지 못했어요', 20, 40); return; }
   const max = list[0][1], min = list[list.length - 1][1];
   const W = canvas.width, few = list.length < 6;
   const small = W * (few ? 0.06 : 0.035), big = W * (few ? 0.13 : 0.12);
-  WordCloud(canvas, { list: list.slice(0, 120), fontFamily: 'Jua, sans-serif', backgroundColor: 'rgba(0,0,0,0)', rotateRatio: 0,
+  WordCloud(canvas, { list: list.slice(0, 120), fontFamily: "'Black Han Sans', sans-serif", backgroundColor: 'rgba(0,0,0,0)', rotateRatio: 0,
     gridSize: Math.round(7 * dpr), shuffle: false, shrinkToFit: true, drawOutOfBound: false,
     weightFactor: n => max === min ? (small + big) / 2 : small + (big - small) * Math.sqrt((n - min) / (max - min)),
     color: word => cloudColor(word) });
@@ -613,7 +650,7 @@ addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTim
 function cloudSheet(){
   openSheet(`<h3>☁️ 낱말 쓰기</h3>
     <div class="muted" style="margin-bottom:10px">떠오르는 낱말을 하나 써 봐요. 여러 번 써도 돼요!</div>
-    <input id="wword" maxlength="20" placeholder="예) 단풍" autocomplete="off" style="font-size:24px;font-family:'Jua'">
+    <input id="wword" maxlength="20" placeholder="예) 단풍" autocomplete="off" style="font-size:24px;font-family:'Black Han Sans'">
     <div class="sfoot"><button class="soft" data-close>닫기</button><button class="main" id="wgo">구름에 붙이기!</button></div>`, sh => {
     const inp = sh.querySelector('#wword'); setTimeout(() => inp.focus(), 60);
     const go = async () => {
