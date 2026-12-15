@@ -234,6 +234,12 @@ table.t input{padding:6px 9px;border-radius:9px}
 .swatches{display:flex;gap:8px;flex-wrap:wrap}
 .sw{width:42px;height:42px;border-radius:12px;border:3px solid transparent;cursor:pointer}
 .sw.on{border-color:var(--ink)}
+.sw{border:2.5px solid var(--ink)!important;width:50px!important;height:50px!important;border-radius:14px!important}
+.sw.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--main)}
+.bgg{margin-bottom:12px}
+.bgt{font-size:13px;color:var(--ink2);margin:0 0 6px}
+.bgcustom{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:12px;padding:6px 12px;background:#fff;cursor:pointer}
+.bgcustom input{width:40px;height:32px;padding:0;border:0;background:none;cursor:pointer}
 .chk{display:flex;align-items:center;gap:8px;margin:8px 0;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--main)}
 .secrow{display:flex;gap:6px;margin-bottom:6px}
@@ -344,6 +350,32 @@ const BGS = [
   'linear-gradient(135deg,#e0c3fc,#8ec5fc)',
   '#FFE14D', '#8EEBC1', '#FFB98A'
 ];
+// 보드 배경 고르기 (팝 디자인과 어울리는 단색·무늬·어두운 배경 + 예전 파스텔)
+const BG_GROUPS = [
+  ['팝 단색', ['#FFE14D', '#FF8FB1', '#7CC4FF', '#6EE7B7', '#FFB06B', '#B79CFF', '#FFF3E6', '#FFFFFF']],
+  ['무늬', [
+    'radial-gradient(#1E1E1E 1.6px,transparent 1.8px) 0 0/22px 22px,#FFE14D',
+    'radial-gradient(#ffffff 2px,transparent 2.2px) 0 0/24px 24px,#7CC4FF',
+    'linear-gradient(#C9D3FF 1.5px,transparent 1.5px) 0 0/100% 28px,linear-gradient(90deg,#C9D3FF 1.5px,transparent 1.5px) 0 0/28px 100%,#FFFFFF',
+    'linear-gradient(90deg,rgba(255,255,255,.45) 50%,transparent 0) 0 0/44px 44px,linear-gradient(rgba(255,255,255,.45) 50%,transparent 0) 0 0/44px 44px,#FF8FB1',
+    'repeating-linear-gradient(45deg,#6EE7B7 0 18px,#5FDCAA 18px 36px)',
+    'repeating-linear-gradient(-45deg,#FFB06B 0 18px,#FFA25A 18px 36px)',
+    'linear-gradient(transparent 27px,#9AD4FF 27px 29px) 0 0/100% 29px,#FFFDF5',
+    'radial-gradient(circle at 20% 30%,#FFE14D 0 60px,transparent 61px),radial-gradient(circle at 80% 70%,#FF8FB1 0 90px,transparent 91px),radial-gradient(circle at 60% 15%,#7CC4FF 0 40px,transparent 41px),#FFF3E6',
+  ]],
+  ['어두운 배경 (전자칠판·TV)', [
+    '#2F4F3E',
+    'radial-gradient(#ffffff55 1.4px,transparent 1.6px) 0 0/26px 26px,#1F2340',
+    '#2B2B2B',
+    'linear-gradient(135deg,#3B2F63,#1F2340)',
+  ]],
+  ['파스텔 (예전)', BGS.slice(0, 6)],
+];
+const BG_NEW = BG_GROUPS[1][1][0];
+function bgPicker(cur){
+  return BG_GROUPS.map(([t, list]) => `<div class="bgg"><div class="bgt">${t}</div><div class="swatches">${list.map(x => `<div class="sw ${x === cur ? 'on' : ''}" style="background:${esc(x)}" data-act="pick-bg" data-id="${esc(x)}" title="${t}"></div>`).join('')}</div></div>`).join('')
+    + `<div class="bgg"><div class="bgt">직접 고르기</div><label class="bgcustom"><input type="color" value="${/^#[0-9a-f]{6}$/i.test(cur || '') ? cur : '#FFE14D'}" data-bgcolor> 🎨 내가 원하는 색</label></div>`;
+}
 const LINK_LABEL = {open:'열림', readonly:'보기만', closed:'닫힘'};
 const LAYOUT_LABEL = {columns:'칼럼형', wall:'담벼락형', grid:'그리드형', canvas:'캔버스', cloud:'낱말 구름'};
 
@@ -602,7 +634,7 @@ async function shareModal(studentId){
 }
 
 // 새 버전이 올라오면 패드가 스스로 새로고침 (오래된 화면이 남아 있지 않게)
-const APP_VERSION = '2026-12-15a';
+const APP_VERSION = '2026-12-15b';
 fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
   if (j && j.v && j.v !== APP_VERSION){ try { if (sessionStorage.getItem('cb_reload') === j.v) return; sessionStorage.setItem('cb_reload', j.v); } catch(e){} const u = new URL(location.href); u.searchParams.set('v', j.v); location.replace(u.href); }
 }).catch(() => {});
@@ -1052,6 +1084,7 @@ function renderDetail(){
       <button class="sm" data-act="copy-link" data-id="${b.id}">🔗 링크</button>
       <button class="sm" data-act="qr" data-id="${b.id}">📱 QR</button>`}
       ${b.layout === 'cloud' ? '<button class="sm" data-act="cloud-fs">⛶ 크게 띄우기</button>' : ''}
+      <button class="sm" data-act="bg-quick" data-id="${b.id}" title="배경 바꾸기">🎨 배경</button>
       <button class="sm" data-act="board-settings" data-id="${b.id}">⚙️ 설정</button>
     </div>`;
   if (!d) return head + '<div class="loading">불러오는 중…</div>';
@@ -1110,6 +1143,22 @@ function renderDetail(){
   return head + info + board + '<button class="tfab" data-act="t-write">✏️ 쓰기</button>';
 }
 
+
+// 배경 저장 (바로 반영 + 학생 화면에 알림)
+async function saveBg(id, bg){
+  const b = boardById(id);
+  await q(sb.from('boards').update({ background: bg }).eq('id', id));
+  b.background = bg; render(); ping?.();
+}
+// 직접 고른 색 (색 고르기 창)
+document.addEventListener('change', async e => {
+  const t = e.target; if (!t.matches?.('[data-bgcolor]')) return;
+  const m = t.closest('.modal'), v = t.value;
+  m.querySelectorAll('.sw').forEach(x => x.classList.remove('on'));
+  const h = m.querySelector('[name=bg]');
+  if (h) h.value = v; else if (m.dataset.bgBoard) await saveBg(m.dataset.bgBoard, v);
+  toast('🎨 색을 골랐어요');
+});
 
 // ---------- 선생님 글쓰기 (학생 쓰기 창과 같은 모양) ----------
 function teacherWrite(sectionId, post){
@@ -1361,7 +1410,7 @@ function layoutCard(k, act, on){
 }
 // 모양에 따라 보이는 칸이 바뀌는 설정 폼
 function boardFormHtml(b, sections, layout){
-  const bg = b?.background || BGS[0];
+  const bg = b ? (b.background || BGS[0]) : BG_NEW;
   const isCol = layout === 'columns';
   return `
     <input type="hidden" name="layout" value="${layout}">
@@ -1396,7 +1445,7 @@ function boardFormHtml(b, sections, layout){
     </div>
 
     <label class="f">배경</label>
-    <div class="swatches">${BGS.map(x => `<div class="sw ${x === bg ? 'on' : ''}" style="background:${x}" data-act="pick-bg" data-id="${esc(x)}"></div>`).join('')}</div>
+    ${bgPicker(bg)}
     <input type="hidden" name="bg" value="${esc(bg)}">
     <div class="not-canvas" ${layout === 'canvas' ? 'hidden' : ''}>
     <label class="f">규칙</label>
@@ -1868,10 +1917,19 @@ const ACT = {
     if (error) return toast(/teacher_only/.test(error.message || '') ? '먼저 Supabase에서 update_10 SQL을 실행해 주세요' : nice(error.message), true);
     toast(on ? '🔒 교사용 폴더로 바꿨어요' : '교사용을 풀었어요. 학생이 다시 들어올 수 있어요'); await refresh();
   },
-  'pick-bg': (bg, el) => {
+  'pick-bg': async (bg, el) => {
     const m = el.closest('.modal');
     m.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); el.classList.add('on');
-    m.querySelector('[name=bg]').value = bg;
+    const h = m.querySelector('[name=bg]');
+    if (h) h.value = bg;
+    else if (m.dataset.bgBoard) await saveBg(m.dataset.bgBoard, bg);   // 🎨 배경 창: 누르면 바로 저장
+  },
+  'bg-quick': id => {
+    const b = boardById(id);
+    openModal(`<h3>🎨 보드 배경</h3><div class="muted" style="font-size:13px;margin-bottom:12px">누르면 바로 바뀌어요. 학생 화면도 함께 바뀌어요.</div>${bgPicker(b.background || BGS[0])}<div class="mfoot"><button type="button" class="main" data-x>다 골랐어요</button></div>`, m => {
+      m.dataset.bgBoard = id;
+      m.querySelector('[data-x]').onclick = closeModal;
+    }, 'wide');
   },
   'sec-add': (id, el) => { const list = el.closest('.modal').querySelector('#secList'); list.insertAdjacentHTML('beforeend', secRow({ title:'' })); list.lastElementChild.querySelector('input').focus(); },
   'sec-up': (id, el) => { const r = el.closest('.secrow'); r.previousElementSibling && r.parentNode.insertBefore(r, r.previousElementSibling); },
